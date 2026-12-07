@@ -6,6 +6,7 @@ interface Props {
   error: string | null
   now: number
   loading: boolean
+  demo: boolean
 }
 
 function number(value: number | null | undefined, digits = 1): string {
@@ -42,15 +43,15 @@ function Value({ label, value, note }: { label: string; value: string; note?: st
   </div>
 }
 
-export function EnergyPanel({ energy, error, now, loading }: Props) {
+export function EnergyPanel({ energy, error, now, loading, demo }: Props) {
   const timestamp = energy ? Date.parse(energy.timestamp) : NaN
   const stale = !!energy && (!Number.isFinite(timestamp) || now - timestamp > STALE_AFTER_MS)
   const grid = energy?.grid
   const session = energy?.outageSession
-  const gridTrusted = grid?.quality.toLowerCase() === 'ok' && grid.confidence.toLowerCase() !== 'unknown' && !stale
   const gridReadable = grid?.quality.toLowerCase() === 'ok' && !stale
   const batteryReadable = energy?.battery.voltageQuality.toLowerCase() === 'ok' && !stale
-  const presence = gridTrusted ? grid.presence : 'unknown'
+  const presence = gridReadable ? grid?.presence : 'unknown'
+  const presenceConfirmed = grid?.presenceConfidence === 'verified' && grid?.confidence !== 'unknown'
   const estimateUsable = !!session && !stale && (session.estimateStatus === 'available' || session.estimateStatus === 'uncertain')
   const estimateTime = session?.lastCalculatedAt ? Date.parse(session.lastCalculatedAt) : NaN
   const calculationStale = !!session && (!Number.isFinite(estimateTime) || now - estimateTime > STALE_AFTER_MS)
@@ -65,31 +66,33 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
       <p className="text-xs text-slate-500">Energy update: {date(energy?.timestamp)}</p>
     </div>
 
-    {!energy && <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600" role="status">
-      {loading ? 'Loading energy data…' : error ? `Energy API unavailable: ${error}. Existing readings remain available above.` : 'No live energy data is available. Demo readings do not include outage estimates.'}
+    {!energy && <div className="mb-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600" role="status">
+      {loading ? 'Loading energy data…' : error ? `Energy API unavailable: ${error}. The fields below remain unavailable until the backend serves /api/energy.` : 'No live energy data is available.'}
     </div>}
-    {energy && <>
+    {demo && <p className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900" role="status">Energy API unavailable{error ? ` (${error})` : ''}. Showing an illustrative outage scenario: 300 W for two hours. No value in this panel comes from the inverter.</p>}
+    {energy && !demo && <>
       {(stale || error) && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
         {stale ? 'Energy data is stale. Grid state and projections are withheld until fresh data arrives.' : `Energy refresh failed: ${error}. Last received values are shown with their original timestamp.`}
       </p>}
+    </>}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900">City / grid input</h3>
           <p className="mt-1 text-xs text-slate-500">Presence depends on validated backend evidence.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Value label="Grid presence" value={presence === 'present' ? 'Present' : presence === 'absent' ? 'Absent' : 'Unknown'} note={gridTrusted ? undefined : 'Not confirmed: source quality, mapping confidence, or freshness is insufficient.'} />
+            <Value label="Grid presence" value={presence === 'present' ? presenceConfirmed ? 'Present' : 'Reported present' : presence === 'absent' ? presenceConfirmed ? 'Absent' : 'Reported absent' : 'Unknown'} note={presence === 'unknown' ? 'No usable grid-presence evidence.' : presenceConfirmed ? 'Confirmed by verified backend evidence.' : `Provisional indication${grid?.presenceReason ? `: ${reasonText(grid.presenceReason)}` : '; mapping not verified'}.`} />
             <Value label="Input voltage" value={!gridReadable ? 'Unavailable' : `${number(grid?.voltageV)}${grid?.voltageV == null ? '' : ' V'}`} />
             <Value label="Input frequency" value={!gridReadable ? 'Unavailable' : `${number(grid?.frequencyHz)}${grid?.frequencyHz == null ? '' : ' Hz'}`} />
             <Value label="Grid input power" value={stale ? 'Unavailable' : `${number(grid?.inputPowerW)}${grid?.inputPowerW == null ? '' : ' W'}`} note={grid?.inputPowerW == null ? reasonText(grid?.inputPowerUnavailableReason) : 'Verified grid input power; not inverter output load.'} />
           </div>
-          <p className="mt-4 text-xs text-slate-500">Source quality: {grid?.quality} · Mapping confidence: {grid?.confidence}</p>
+          <p className="mt-4 text-xs text-slate-500">Source quality: {grid?.quality ?? 'unavailable'} · Mapping confidence: {grid?.confidence ?? 'unknown'}</p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900">Battery and outage</h3>
           <p className="mt-1 text-xs text-slate-500">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy.battery.voltageV)}${energy.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy.battery.voltageQuality}`} />
+            <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy?.battery.voltageV)}${energy?.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy?.battery.voltageQuality ?? 'unavailable'}`} />
             <Value label="Outage session" value={session ? session.endedAt ? 'Ended' : 'In progress' : 'None recorded'} note={session ? `Started ${date(session.startedAt)}` : 'No confirmed outage session is available.'} />
             <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
             <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} />
@@ -104,6 +107,5 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           </div>}
         </div>
       </div>
-    </>}
   </section>
 }

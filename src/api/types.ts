@@ -32,6 +32,8 @@ export interface EnergyResponse {
   timestamp: string
   grid: {
     presence: 'present' | 'absent' | 'unknown'
+    presenceConfidence?: string
+    presenceReason?: string
     voltageV: number | null
     frequencyHz: number | null
     inputPowerW: number | null
