@@ -1,7 +1,6 @@
 import { BackendRecovery } from './components/BackendRecovery'
 import { DashboardTabs } from './components/DashboardTabs'
 import { EnergyPanel } from './components/EnergyPanel'
-import { ManualBackfill } from './components/ManualBackfill'
 import { OverviewPage } from './components/OverviewPage'
 import { StatisticsPage } from './components/StatisticsPage'
 import { STALE_AFTER_MS } from './config'
@@ -50,7 +49,7 @@ export default function App() {
 
       <DashboardTabs
         overview={<OverviewPage readings={readings} energy={energy} energyLoading={energyLoading} energyError={energyError} now={now} loading={loading} error={error} />}
-        energy={<><EnergyPanel energy={energy} error={energyError} now={now} loading={loading} /><ManualBackfill energy={energy} now={now} energyError={energyError} /></>}
+        energy={<EnergyPanel energy={energy} error={energyError} now={now} loading={loading} />}
         statistics={<StatisticsPage source={source} readings={readings} health={health} history={history} />}
       />
       <p className="mt-6 text-center text-xs text-slate-400">Measurements with unknown confidence are not verified. This dashboard cannot control the inverter.</p>
