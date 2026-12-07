@@ -1,6 +1,7 @@
 import type { EnergyResponse, EstimateRange } from '../api/types'
 import { getEnergyViewModel } from '../lib/energyViewModel'
 import { ManualBackfill } from './ManualBackfill'
+import { GapList } from './GapList'
 
 interface Props {
   energy: EnergyResponse | null
@@ -82,9 +83,9 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           {session && <div className="mt-4 text-xs leading-5 text-slate-600">
             <p>Estimate status: {session.estimateStatus.replaceAll('_', ' ')} · Calculated: {date(session.lastCalculatedAt)}</p>
             {session.reason && <p>Reason: {reasonText(session.reason)}</p>}
-            <p>Unmeasured data gaps: {session.gapCount}</p>
             <p className="mt-2">Model: {session.model.capacityAh} Ah {session.model.batteryChemistry} at {session.model.nominalVoltageV} V; full-pack usable AC estimate {range(session.model.fullPackUsableAcEnergyWh, 'Wh', 0)}. Assumes a full pack at confirmed outage start and no charging during outage. {session.model.idlePowerW == null ? 'Idle draw is not calibrated and may shorten runtime.' : `Modeled idle draw: ${number(session.model.idlePowerW)} W.`}</p>
           </div>}
+          {session && <GapList sessionId={session.id} gaps={session.gaps} gapCount={session.gapCount} />}
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900">Configured power path</h2>
