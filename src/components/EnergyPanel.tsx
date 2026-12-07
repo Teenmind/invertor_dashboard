@@ -56,11 +56,11 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
   const calculationStale = !!session && (!Number.isFinite(estimateTime) || now - estimateTime > STALE_AFTER_MS)
   const showEstimate = estimateUsable && !calculationStale && !session?.endedAt
 
-  return <section className="mt-10" aria-label="Grid and outage energy">
+  return <section aria-label="Grid and outage energy">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Energy outlook</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">Grid and outage</h2>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Grid and outage</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Energy outlook</h1>
       </div>
       <p className="text-xs text-slate-500">Energy update: {date(energy?.timestamp)}</p>
     </div>
@@ -75,8 +75,8 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
     </>}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-          <h3 className="text-lg font-semibold text-slate-900">Configured power path</h3>
-          <p className="mt-1 text-xs text-slate-500">A reported path, not a measurement of whole-house watts. Inverter output power above is not total house consumption while grid-connected.</p>
+          <h2 className="text-lg font-semibold text-slate-900">Configured power path</h2>
+          <p className="mt-1 text-xs text-slate-500">A reported path, not a measurement of whole-house watts. Inverter output power on the System overview tab is not total house consumption while grid-connected.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Value label="Operating mode" value={stale ? 'Unknown' : energy?.powerFlow.mode.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="House supplied by" value={stale ? 'Unknown' : energy?.powerFlow.houseSupply.replaceAll('_', ' ') ?? 'Unknown'} />
@@ -87,7 +87,7 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-900">City / grid input</h3>
+          <h2 className="text-lg font-semibold text-slate-900">City / grid input</h2>
           <p className="mt-1 text-xs text-slate-500">Presence depends on validated backend evidence.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <Value label="Grid presence" value={presence === 'present' ? presenceConfirmed ? 'Present' : 'Reported present' : presence === 'absent' ? presenceConfirmed ? 'Absent' : 'Reported absent' : 'Unknown'} note={presence === 'unknown' ? 'No usable grid-presence evidence.' : presenceConfirmed ? 'Confirmed by verified backend evidence.' : `Provisional indication${grid?.presenceReason ? `: ${reasonText(grid.presenceReason)}` : '; mapping not verified'}.`} />
@@ -99,7 +99,7 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-900">Battery and outage</h3>
+          <h2 className="text-lg font-semibold text-slate-900">Battery and outage</h2>
           <p className="mt-1 text-xs text-slate-500">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy?.battery.voltageV)}${energy?.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy?.battery.voltageQuality ?? 'unavailable'}`} />
