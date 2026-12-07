@@ -3,7 +3,7 @@ import { getHealth, getReadings } from '../api/client'
 import type { HealthResponse, ReadingsResponse } from '../api/types'
 import { createDemoReadings } from '../fixtures/readings'
 
-export const POLL_INTERVAL_MS = 10_000
+export const POLL_INTERVAL_MS = 3_000
 export const STALE_AFTER_MS = 30_000
 
 export interface ReadingState {

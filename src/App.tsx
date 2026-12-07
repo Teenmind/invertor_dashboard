@@ -1,5 +1,5 @@
 import { MetricCard } from './components/MetricCard'
-import { STALE_AFTER_MS, useReadings } from './hooks/useReadings'
+import { POLL_INTERVAL_MS, STALE_AFTER_MS, useReadings } from './hooks/useReadings'
 import { findMeasurement, metrics } from './lib/measurements'
 
 function formatDate(value: string | null | undefined): string {
@@ -50,7 +50,7 @@ export default function App() {
           <div className="text-sm text-slate-500 sm:text-right">
             <p className="font-medium text-slate-700">Snapshot time</p>
             <time dateTime={readings?.timestamp}>{formatDate(readings?.timestamp)}</time>
-            <p className="mt-1 text-xs text-slate-400">Automatically checks every 10 seconds</p>
+            <p className="mt-1 text-xs text-slate-400">Automatically checks every {POLL_INTERVAL_MS / 1000} seconds</p>
           </div>
         </div>
 
