@@ -1,6 +1,6 @@
 # Inverter Monitor
 
-Read-only React dashboard for normalized inverter snapshots from the separate datalogger backend. No inverter protocol or control functionality lives here.
+React dashboard for normalized inverter snapshots from the separate datalogger backend. It can submit a manual outage-energy estimate, but has no inverter protocol or control functionality.
 
 ## Development
 
@@ -19,6 +19,7 @@ Set `VITE_API_BASE_URL` to the API origin when the frontend is hosted separately
 
 ```sh
 npm run typecheck
+npm test
 npm run build
 ```
 
@@ -28,11 +29,11 @@ The UI has three tabs: **System overview** for live inverter KPIs, **Energy outl
 
 ## Structure
 
-- `src/api/`: API contracts, response checks, and fetch client.
-- `src/hooks/`: polling and connection state.
-- `src/lib/`: mapping normalized measurements to dashboard metrics.
-- `src/fixtures/`: illustrative development-only data.
-- `src/components/`: presentational metric card.
+- `src/api/`: fetch transport, Zod response schemas, and inferred API types.
+- `src/hooks/`: TanStack Query hooks for independent polling and backfill mutation.
+- `src/lib/`: pure formatting, validation, energy visibility, and measurement-mapping logic.
+- `src/components/`: tabs, page sections, forms, and presentational cards.
+- `tests/`: focused contract-boundary and outage-rule tests.
 
 ## Repository workflow
 
