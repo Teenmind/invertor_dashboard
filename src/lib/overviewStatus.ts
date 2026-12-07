@@ -1,0 +1,46 @@
+import type { EnergyResponse } from '../api/types'
+import { getEnergyViewModel } from './energyViewModel'
+
+export type OverviewStatus =
+  | { kind: 'loading' | 'unknown' | 'unavailable'; title: string; detail: string }
+  | { kind: 'grid'; title: string; detail: string }
+  | { kind: 'battery'; title: string; detail: string; loadW: number | null; uncertain: boolean }
+
+function hours(value: number): string {
+  return value.toLocaleString(undefined, { maximumFractionDigits: 1 })
+}
+
+export function getOverviewStatus(energy: EnergyResponse | null, now: number, loading: boolean, error: string | null): OverviewStatus {
+  if (!energy) {
+    return loading
+      ? { kind: 'loading', title: 'Checking power source', detail: 'Waiting for the backend energy snapshot.' }
+      : { kind: 'unavailable', title: 'Power source unavailable', detail: error ? 'The energy API is unavailable.' : 'No energy snapshot is available yet.' }
+  }
+
+  const view = getEnergyViewModel(energy, now)
+  if (view.stale || error) {
+    return { kind: 'unavailable', title: 'Power source unavailable', detail: 'The latest energy information is not fresh enough to show a runtime or grid status.' }
+  }
+
+  if (energy.powerFlow.mode === 'grid_connected' && energy.powerFlow.houseSupply === 'city_grid' && energy.grid.presence !== 'absent') {
+    return {
+      kind: 'grid', title: 'On city grid',
+      detail: view.presenceConfirmed ? 'The house is currently supplied by the city grid.' : 'The backend reports city-grid supply; grid mapping is not verified.',
+    }
+  }
+
+  if (energy.powerFlow.mode === 'battery_outage' && energy.powerFlow.houseSupply === 'inverter_battery' && view.session && !view.session.endedAt) {
+    const { min, max } = view.session.runtimeRemainingHours
+    if (view.showEstimate && min !== null && max !== null) {
+      return {
+        kind: 'battery', title: min === max ? `${hours(min)} h left` : `${hours(min)}–${hours(max)} h left`,
+        detail: 'Estimated battery runtime at the recent output load.',
+        loadW: view.session.recentOutputPowerW,
+        uncertain: view.session.estimateStatus === 'uncertain',
+      }
+    }
+    return { kind: 'unavailable', title: 'Battery runtime unavailable', detail: 'The backend cannot provide a fresh runtime estimate for this outage.' }
+  }
+
+  return { kind: 'unknown', title: 'Power source unknown', detail: 'The backend has not confirmed city-grid or battery supply.' }
+}

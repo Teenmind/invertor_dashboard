@@ -9,7 +9,7 @@ import { useReadings } from './hooks/useReadings'
 import { useOutageSessions } from './hooks/useOutageSessions'
 
 export default function App() {
-  const { readings, health, energy, energyError, source, loading, error, now } = useReadings()
+  const { readings, health, energy, energyLoading, energyError, source, loading, error, now } = useReadings()
   const history = useOutageSessions(source === 'api')
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
   const stale = source === 'api' && (!Number.isFinite(snapshotTime) || now - snapshotTime > STALE_AFTER_MS)
@@ -49,7 +49,7 @@ export default function App() {
         </div>}
 
       <DashboardTabs
-        overview={<OverviewPage readings={readings} loading={loading} error={error} />}
+        overview={<OverviewPage readings={readings} energy={energy} energyLoading={energyLoading} energyError={energyError} now={now} loading={loading} error={error} />}
         energy={<><EnergyPanel energy={energy} error={energyError} now={now} loading={loading} /><ManualBackfill energy={energy} now={now} energyError={energyError} /></>}
         statistics={<StatisticsPage source={source} readings={readings} health={health} history={history} />}
       />

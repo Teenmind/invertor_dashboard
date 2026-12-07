@@ -25,7 +25,7 @@ npm run build
 
 The dashboard polls the local HTTP API every 3 seconds. This reads the backend's cached snapshot and does not trigger an inverter poll. A snapshot older than 30 seconds is marked stale. Measurement cards show only quality-OK readings with matching names and units, preferring the backend's `SMG` fields over `Alternative` fields where both exist; unknown confidence is marked unverified. Missing measurements are shown as unavailable. The name matching rules are in `src/lib/measurements.ts` and should be revisited if the backend adds explicit metric identifiers.
 
-The UI has three tabs: **System overview** for live inverter KPIs, **Energy outlook** for grid/outage projections and manual backfill, and **Statistics** for completed outages and backend source details.
+The UI has three tabs: **System overview** prioritizes city-grid supply or the backend's fresh battery-runtime estimate, followed by key inverter readings; **Energy outlook** shows grid/outage projections and manual backfill; **Statistics** lists completed outages and backend source details. Output frequency is intentionally omitted from the overview.
 
 ## Structure
 

@@ -27,6 +27,7 @@ export function useReadings() {
     readings: readingsQuery.data ?? null,
     health: healthQuery.data ?? null,
     energy: energyQuery.data ?? null,
+    energyLoading: energyQuery.isPending,
     source: readingsQuery.data ? 'api' as const : null,
     loading: readingsQuery.isPending,
     error: readingsQuery.error?.message ?? healthQuery.error?.message ?? null,
