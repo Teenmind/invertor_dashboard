@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getHealth, getReadings } from '../api/client'
-import type { HealthResponse, ReadingsResponse } from '../api/types'
-import { createDemoReadings } from '../fixtures/readings'
+import { getEnergy, getHealth, getReadings } from '../api/client'
+import type { EnergyResponse, HealthResponse, ReadingsResponse } from '../api/types'
 
 export const POLL_INTERVAL_MS = 3_000
 export const STALE_AFTER_MS = 30_000
@@ -9,7 +8,9 @@ export const STALE_AFTER_MS = 30_000
 export interface ReadingState {
   readings: ReadingsResponse | null
   health: HealthResponse | null
-  source: 'api' | 'demo' | null
+  energy: EnergyResponse | null
+  energyError: string | null
+  source: 'api' | null
   loading: boolean
   error: string | null
   now: number
@@ -17,7 +18,7 @@ export interface ReadingState {
 
 export function useReadings(): ReadingState {
   const [state, setState] = useState<ReadingState>({
-    readings: null, health: null, source: null, loading: true, error: null, now: Date.now(),
+    readings: null, health: null, energy: null, energyError: null, source: null, loading: true, error: null, now: Date.now(),
   })
 
   useEffect(() => {
@@ -30,9 +31,10 @@ export function useReadings(): ReadingState {
       inFlight = true
       controller = new AbortController()
       try {
-        const [readingsResult, healthResult] = await Promise.allSettled([
+        const [readingsResult, healthResult, energyResult] = await Promise.allSettled([
           getReadings(controller.signal),
           getHealth(controller.signal),
+          getEnergy(controller.signal),
         ])
         if (!active) return
         if (readingsResult.status === 'rejected') throw readingsResult.reason
@@ -41,17 +43,15 @@ export function useReadings(): ReadingState {
           ? healthResult.reason instanceof Error ? healthResult.reason.message : 'Health API unavailable'
           : null
         setState((previous) => ({
-          ...previous, readings: readingsResult.value, health, source: 'api', loading: false, error: healthError, now: Date.now(),
+          ...previous, readings: readingsResult.value, health,
+          energy: energyResult.status === 'fulfilled' ? energyResult.value : null,
+          energyError: energyResult.status === 'rejected' ? energyResult.reason instanceof Error ? energyResult.reason.message : 'Energy API unavailable' : null,
+          source: 'api', loading: false, error: healthError, now: Date.now(),
         }))
       } catch (error) {
         if (!active) return
         const message = error instanceof Error ? error.message : 'Unable to contact the API'
-        setState((previous) => {
-          if (import.meta.env.DEV && previous.source !== 'api') {
-            return { ...previous, readings: createDemoReadings(), health: null, source: 'demo', loading: false, error: message, now: Date.now() }
-          }
-          return { ...previous, loading: false, error: message, now: Date.now() }
-        })
+        setState((previous) => ({ ...previous, energy: null, energyError: null, loading: false, error: message, now: Date.now() }))
       } finally {
         inFlight = false
       }
