@@ -13,7 +13,6 @@ export const metrics: MetricDefinition[] = [
   { key: 'outputFrequency', label: 'Output frequency', description: 'AC output', expectedUnit: 'Hz', terms: ['output', 'frequency'] },
   { key: 'outputPower', label: 'Output power', description: 'AC output', expectedUnit: 'W', terms: ['output', 'power'] },
   { key: 'batteryVoltage', label: 'Battery voltage', description: 'Battery', expectedUnit: 'V', terms: ['battery', 'voltage'] },
-  { key: 'batterySoc', label: 'Battery SOC', description: 'State of charge', expectedUnit: '%', terms: ['battery', 'soc'] },
 ]
 
 export function findMeasurement(readings: ReadingsResponse, metric: MetricDefinition): Measurement | undefined {

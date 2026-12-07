@@ -1,4 +1,5 @@
 import { MetricCard } from './components/MetricCard'
+import { EnergyPanel } from './components/EnergyPanel'
 import { POLL_INTERVAL_MS, STALE_AFTER_MS, useReadings } from './hooks/useReadings'
 import { findMeasurement, metrics } from './lib/measurements'
 
@@ -9,7 +10,7 @@ function formatDate(value: string | null | undefined): string {
 }
 
 export default function App() {
-  const { readings, health, source, loading, error, now } = useReadings()
+  const { readings, health, energy, energyError, source, loading, error, now } = useReadings()
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
   const stale = source === 'api' && (!Number.isFinite(snapshotTime) || now - snapshotTime > STALE_AFTER_MS)
   const unhealthy = (readings && readings.status !== 'ok') || (health && health.status !== 'ok')
@@ -75,6 +76,8 @@ export default function App() {
             <MetricCard key={metric.key} metric={metric} measurement={readings ? findMeasurement(readings, metric) : undefined} loading={loading} />
           ))}
         </div>
+
+        <EnergyPanel energy={energy} error={energyError} now={now} loading={loading} />
 
         <section className="mt-8 grid gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm shadow-sm sm:grid-cols-3">
           <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Data source</p><p className="mt-2 font-semibold text-slate-800">{source === 'demo' ? 'Development fixture' : source === 'api' ? 'Local API' : 'Not connected'}</p></div>

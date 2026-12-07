@@ -34,4 +34,4 @@ The dashboard polls the local HTTP API every 3 seconds. This reads the backend's
 
 Feature work branches from `dev`; feature pull requests target `dev`.
 
-The proposed grid/outage-energy backend API and its unresolved calibration inputs are in [the backend handoff contract](./docs/backend-energy-contract.md). These estimated KPIs are not implemented in the dashboard yet.
+The proposed grid/outage-energy backend API and its unresolved calibration inputs are in [the backend handoff contract](./docs/backend-energy-contract.md). The dashboard requests `/api/energy` alongside the existing cached endpoints. If that proposed endpoint is not yet implemented, the grid/outage panel says so without affecting existing readings. Battery SOC is not used for the energy estimate; missing or stale estimates remain unavailable instead of becoming zero.
