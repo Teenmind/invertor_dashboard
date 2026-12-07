@@ -43,7 +43,7 @@ function Value({ label, value, note }: { label: string; value: string; note?: st
 }
 
 export function EnergyPanel({ energy, error, now, loading }: Props) {
-  const timestamp = energy ? Date.parse(energy.timestamp) : NaN
+  const timestamp = energy?.timestamp ? Date.parse(energy.timestamp) : NaN
   const stale = !!energy && (!Number.isFinite(timestamp) || now - timestamp > STALE_AFTER_MS)
   const grid = energy?.grid
   const session = energy?.outageSession
@@ -74,6 +74,18 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
       </p>}
     </>}
       <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+          <h3 className="text-lg font-semibold text-slate-900">Configured power path</h3>
+          <p className="mt-1 text-xs text-slate-500">A reported path, not a measurement of whole-house watts. Inverter output power above is not total house consumption while grid-connected.</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Value label="Operating mode" value={stale ? 'Unknown' : energy?.powerFlow.mode.replaceAll('_', ' ') ?? 'Unknown'} />
+            <Value label="House supplied by" value={stale ? 'Unknown' : energy?.powerFlow.houseSupply.replaceAll('_', ' ') ?? 'Unknown'} />
+            <Value label="Inverter role" value={stale ? 'Unknown' : energy?.powerFlow.inverterRole.replaceAll('_', ' ') ?? 'Unknown'} />
+            <Value label="Measurement status" value={energy?.powerFlow.measurementStatus.replaceAll('_', ' ') ?? 'Unavailable'} />
+            <Value label="House consumption" value={stale || energy?.powerFlow.houseConsumptionW == null ? 'Unavailable' : `${number(energy.powerFlow.houseConsumptionW, 0)} W`} note="Only shown if the backend has a verified measurement." />
+            <Value label="Battery charging power" value={stale || energy?.powerFlow.batteryChargePowerW == null ? 'Unavailable' : `${number(energy.powerFlow.batteryChargePowerW, 0)} W`} note="Only shown if the backend has a verified measurement." />
+          </div>
+        </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900">City / grid input</h3>
           <p className="mt-1 text-xs text-slate-500">Presence depends on validated backend evidence.</p>
@@ -101,6 +113,7 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           {session && <div className="mt-4 text-xs leading-5 text-slate-600">
             <p>Estimate status: {session.estimateStatus.replaceAll('_', ' ')} · Calculated: {date(session.lastCalculatedAt)}</p>
             {session.reason && <p>Reason: {reasonText(session.reason)}</p>}
+            <p>Unmeasured data gaps: {session.gapCount}</p>
             <p className="mt-2">Model: {session.model.capacityAh} Ah {session.model.batteryChemistry} at {session.model.nominalVoltageV} V; full-pack usable AC estimate {range(session.model.fullPackUsableAcEnergyWh, 'Wh', 0)}. Assumes a full pack at confirmed outage start and no charging during outage. {session.model.idlePowerW == null ? 'Idle draw is not calibrated and may shorten runtime.' : `Modeled idle draw: ${number(session.model.idlePowerW)} W.`}</p>
           </div>}
         </div>

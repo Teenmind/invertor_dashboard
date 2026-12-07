@@ -29,7 +29,15 @@ export interface EstimateRange {
 }
 
 export interface EnergyResponse {
-  timestamp: string
+  timestamp: string | null
+  powerFlow: {
+    mode: 'grid_connected' | 'battery_outage' | 'unknown'
+    houseSupply: 'city_grid' | 'inverter_battery' | 'unknown'
+    inverterRole: 'battery_charger' | 'house_inverter' | 'unknown'
+    houseConsumptionW: number | null
+    batteryChargePowerW: number | null
+    measurementStatus: string
+  }
   grid: {
     presence: 'present' | 'absent' | 'unknown'
     presenceConfidence?: string
@@ -68,5 +76,33 @@ export interface EnergyResponse {
       recentLoadWindowSeconds: number | null
     }
     lastCalculatedAt: string | null
+    gapCount: number
   }
+}
+
+export interface OutageSessionSummary {
+  id: string
+  startedAt: string
+  endedAt: string | null
+  energyUsedWh: number | null
+  estimateStatus: string
+  reason: string | null
+  gapCount: number
+}
+
+export interface ManualBackfillInput {
+  outageStartedAt: string
+  averageLoadW: number
+  fullBatteryAtStart: boolean
+  note: string
+}
+
+export interface ManualBackfillResult {
+  outageStartedAt: string
+  coveredUntil: string
+  averageLoadW: number
+  energyUsedWh: number
+  fullBatteryAtStart: boolean
+  note: string | null
+  updatedAt: string
 }

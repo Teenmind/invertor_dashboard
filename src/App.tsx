@@ -1,7 +1,10 @@
 import { MetricCard } from './components/MetricCard'
 import { EnergyPanel } from './components/EnergyPanel'
 import { BackendRecovery } from './components/BackendRecovery'
+import { ManualBackfill } from './components/ManualBackfill'
+import { OutageHistory } from './components/OutageHistory'
 import { POLL_INTERVAL_MS, STALE_AFTER_MS, useReadings } from './hooks/useReadings'
+import { useOutageSessions } from './hooks/useOutageSessions'
 import { findMeasurement, metrics } from './lib/measurements'
 
 function formatDate(value: string | null | undefined): string {
@@ -12,6 +15,7 @@ function formatDate(value: string | null | undefined): string {
 
 export default function App() {
   const { readings, health, energy, energyError, source, loading, error, now } = useReadings()
+  const history = useOutageSessions(source === 'api')
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
   const stale = source === 'api' && (!Number.isFinite(snapshotTime) || now - snapshotTime > STALE_AFTER_MS)
   const unhealthy = (readings && readings.status !== 'ok') || (health && health.status !== 'ok')
@@ -73,6 +77,8 @@ export default function App() {
         </div>
 
         <EnergyPanel energy={energy} error={energyError} now={now} loading={loading} />
+        <ManualBackfill energy={energy} />
+        <OutageHistory enabled={source === 'api'} {...history} />
 
         <section className="mt-8 grid gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm shadow-sm sm:grid-cols-3">
           <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Data source</p><p className="mt-2 font-semibold text-slate-800">{source === 'api' ? 'Local API' : 'Not connected'}</p></div>

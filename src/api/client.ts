@@ -1,4 +1,4 @@
-import type { EnergyResponse, HealthResponse, Measurement, ReadingsResponse } from './types'
+import type { EnergyResponse, HealthResponse, ManualBackfillInput, ManualBackfillResult, Measurement, OutageSessionSummary, ReadingsResponse } from './types'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
@@ -64,10 +64,17 @@ const isRange = (value: unknown): boolean => isRecord(value) && nullableNumber(v
 
 export async function getEnergy(signal: AbortSignal): Promise<EnergyResponse> {
   const data = await getJson('/api/energy', signal)
-  if (!isRecord(data) || typeof data.timestamp !== 'string' || !isRecord(data.grid) || !isRecord(data.battery)) {
+  if (!isRecord(data) || !nullableString(data.timestamp) || !isRecord(data.powerFlow) || !isRecord(data.grid) || !isRecord(data.battery)) {
     throw new Error('Energy API returned an unexpected response')
   }
-  const { grid, battery, outageSession } = data
+  const { powerFlow, grid, battery, outageSession } = data
+  if (!['grid_connected', 'battery_outage', 'unknown'].includes(String(powerFlow.mode))
+    || !['city_grid', 'inverter_battery', 'unknown'].includes(String(powerFlow.houseSupply))
+    || !['battery_charger', 'house_inverter', 'unknown'].includes(String(powerFlow.inverterRole))
+    || !nullableNumber(powerFlow.houseConsumptionW) || !nullableNumber(powerFlow.batteryChargePowerW)
+    || typeof powerFlow.measurementStatus !== 'string') {
+    throw new Error('Energy API returned an unexpected response')
+  }
   if (!['present', 'absent', 'unknown'].includes(String(grid.presence))
     || !nullableNumber(grid.voltageV) || !nullableNumber(grid.frequencyHz) || !nullableNumber(grid.inputPowerW)
     || !nullableString(grid.inputPowerUnavailableReason) || typeof grid.quality !== 'string' || typeof grid.confidence !== 'string'
@@ -80,7 +87,8 @@ export async function getEnergy(signal: AbortSignal): Promise<EnergyResponse> {
       || !nullableNumber(outageSession.energyUsedWh) || !isRange(outageSession.remainingAcEnergyWh) || !isRange(outageSession.runtimeRemainingHours)
       || !nullableNumber(outageSession.currentOutputPowerW) || !nullableNumber(outageSession.recentOutputPowerW)
       || !['available', 'stale', 'insufficient_inputs', 'uncertain'].includes(String(outageSession.estimateStatus))
-      || !nullableString(outageSession.reason) || !nullableString(outageSession.lastCalculatedAt)) {
+      || !nullableString(outageSession.reason) || !nullableString(outageSession.lastCalculatedAt)
+      || !Number.isInteger(outageSession.gapCount) || (outageSession.gapCount as number) < 0) {
       throw new Error('Energy API returned an unexpected response')
     }
     const model = outageSession.model
@@ -92,4 +100,42 @@ export async function getEnergy(signal: AbortSignal): Promise<EnergyResponse> {
     }
   }
   return data as unknown as EnergyResponse
+}
+
+export async function getOutageSessions(signal: AbortSignal): Promise<OutageSessionSummary[]> {
+  const data = await getJson('/api/outage-sessions?limit=20', signal)
+  if (!isRecord(data) || !Array.isArray(data.sessions) || !data.sessions.every((item: unknown) =>
+    isRecord(item) && typeof item.id === 'string' && typeof item.startedAt === 'string'
+    && nullableString(item.endedAt) && nullableNumber(item.energyUsedWh)
+    && typeof item.estimateStatus === 'string' && nullableString(item.reason)
+    && Number.isInteger(item.gapCount) && (item.gapCount as number) >= 0)) {
+    throw new Error('Outage sessions API returned an unexpected response')
+  }
+  return data.sessions as OutageSessionSummary[]
+}
+
+export async function postManualBackfill(input: ManualBackfillInput): Promise<ManualBackfillResult> {
+  const response = await fetch(`${baseUrl}/api/outage-sessions/backfill`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null)
+    const detail = isRecord(data) && typeof data.error === 'string' ? data.error : `HTTP ${response.status}`
+    throw new Error(`Backfill rejected: ${detail}`)
+  }
+  const data: unknown = await response.json()
+  if (!isRecord(data) || data.applied !== true || !isRecord(data.manualBackfill)
+    || typeof data.manualBackfill.outageStartedAt !== 'string'
+    || typeof data.manualBackfill.coveredUntil !== 'string'
+    || typeof data.manualBackfill.averageLoadW !== 'number'
+    || typeof data.manualBackfill.energyUsedWh !== 'number'
+    || typeof data.manualBackfill.fullBatteryAtStart !== 'boolean'
+    || !nullableString(data.manualBackfill.note)
+    || typeof data.manualBackfill.updatedAt !== 'string') {
+    throw new Error('Backfill was accepted but the response was unexpected. Check the refreshed energy data before submitting again.')
+  }
+  return data.manualBackfill as unknown as ManualBackfillResult
 }
