@@ -1,5 +1,6 @@
 import type { EnergyResponse, EstimateRange } from '../api/types'
 import { getEnergyViewModel } from '../lib/energyViewModel'
+import { ManualBackfill } from './ManualBackfill'
 
 interface Props {
   energy: EnergyResponse | null
@@ -88,7 +89,10 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Battery and outage</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-slate-900">Battery and outage</h2>
+            <ManualBackfill energy={energy} now={now} energyError={error} />
+          </div>
           <p className="mt-1 text-xs text-slate-500">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy?.battery.voltageV)}${energy?.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy?.battery.voltageQuality ?? 'unavailable'}`} />

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
 import type { EnergyResponse } from '../api/types'
 import { STALE_AFTER_MS } from '../config'
 import { useManualBackfill } from '../hooks/useManualBackfill'
@@ -36,10 +37,27 @@ export function ManualBackfill({ energy, now, energyError }: Props) {
     }
   }
 
-  return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-label="Manual outage backfill">
-    <h2 className="text-lg font-semibold text-slate-900">Unobserved outage time</h2>
-    <p className="mt-1 text-sm leading-6 text-slate-600">If the backend started after an outage began, estimate energy used before its first observation. This is a manual estimate, not a meter reading. A new submission replaces the previous manual interval; it does not add it again.</p>
-    {!allowed && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Available only during a backend-confirmed active outage. No backfill can be submitted right now.</p>}
+  return <Dialog.Root>
+    <Dialog.Trigger asChild>
+      <button type="button" aria-label="Edit outage backfill" title="Backfill missing outage data" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+          <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z" />
+        </svg>
+      </button>
+    </Dialog.Trigger>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50" />
+      <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl focus:outline-none sm:p-8">
+        <div className="flex items-start justify-between gap-4">
+          <Dialog.Title className="text-xl font-semibold text-slate-900">Backfill missing outage data</Dialog.Title>
+          <Dialog.Close asChild>
+            <button type="button" aria-label="Close backfill dialog" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-700">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </Dialog.Close>
+        </div>
+        <Dialog.Description className="mt-2 text-sm leading-6 text-slate-600">If the backend started after an outage began, estimate energy used before its first observation. This is a manual estimate, not a meter reading. A new submission replaces the previous manual interval; it does not add it again.</Dialog.Description>
+    {!allowed && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Available only during a fresh, backend-confirmed active outage. No backfill can be submitted right now.</p>}
     {allowed && <form onSubmit={(event) => { void submit(event) }} className="mt-5 grid gap-4 sm:grid-cols-2">
       <label className="text-sm font-medium text-slate-700">Outage began (local time)
         <input type="datetime-local" required value={startedAt} onChange={(event) => setStartedAt(event.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900" />
@@ -64,5 +82,7 @@ export function ManualBackfill({ energy, now, energyError }: Props) {
     </form>}
     {(validationError || backfill.error) && <p className="mt-4 text-sm text-amber-800" role="alert">{validationError ?? backfill.error?.message}</p>}
     {backfill.data && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900" role="status">Manual estimate saved: {backfill.data.energyUsedWh.toLocaleString(undefined, { maximumFractionDigits: 1 })} Wh from {date(backfill.data.outageStartedAt)} to {date(backfill.data.coveredUntil)} at {backfill.data.averageLoadW} W. {backfill.data.fullBatteryAtStart ? 'Full battery confirmed.' : 'Starting battery energy unknown; remaining estimates stay unavailable.'} The live projection will refresh shortly.</p>}
-  </section>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
 }
