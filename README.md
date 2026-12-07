@@ -1,6 +1,6 @@
 # Inverter Monitor
 
-Read-only React dashboard for normalized inverter snapshots from the separate datalogger backend. No inverter protocol or control functionality lives here.
+React dashboard for normalized inverter snapshots from the separate datalogger backend. It can submit a manual outage-energy estimate, but has no inverter protocol or control functionality.
 
 ## Development
 
@@ -19,19 +19,27 @@ Set `VITE_API_BASE_URL` to the API origin when the frontend is hosted separately
 
 ```sh
 npm run typecheck
+npm test
 npm run build
 ```
 
 The dashboard polls the local HTTP API every 3 seconds. This reads the backend's cached snapshot and does not trigger an inverter poll. A snapshot older than 30 seconds is marked stale. Measurement cards show only quality-OK readings with matching names and units, preferring the backend's `SMG` fields over `Alternative` fields where both exist; unknown confidence is marked unverified. Missing measurements are shown as unavailable. The name matching rules are in `src/lib/measurements.ts` and should be revisited if the backend adds explicit metric identifiers.
 
+The UI has three tabs: **System overview** prioritizes city-grid supply or the backend's fresh battery-runtime estimate, followed by key inverter readings; **Energy outlook** shows grid/outage projections and manual backfill; **Statistics** lists completed outages and backend source details. Output frequency is intentionally omitted from the overview.
+
 ## Structure
 
-- `src/api/`: API contracts, response checks, and fetch client.
-- `src/hooks/`: polling and connection state.
-- `src/lib/`: mapping normalized measurements to dashboard metrics.
-- `src/fixtures/`: illustrative development-only data.
-- `src/components/`: presentational metric card.
+- `src/api/`: fetch transport, Zod response schemas, and inferred API types.
+- `src/hooks/`: TanStack Query hooks for independent polling and backfill mutation.
+- `src/lib/`: pure formatting, validation, energy visibility, and measurement-mapping logic.
+- `src/components/`: tabs, page sections, forms, and presentational cards.
+- `tests/`: focused contract-boundary and outage-rule tests.
 
-Feature work branches from `dev`; feature pull requests target `dev`.
+## Repository workflow
 
-The proposed grid/outage-energy backend API and its unresolved calibration inputs are in [the backend handoff contract](./docs/backend-energy-contract.md). The dashboard requests `/api/energy` alongside the existing cached endpoints. When it is unavailable, the grid/outage panel marks missing values unavailable rather than showing fictional data. Battery SOC is not used for the energy estimate; missing or stale estimates remain unavailable instead of becoming zero.
+- `main` is the stable branch; `dev` is the integration branch.
+- For each task, switch to `dev`, fast-forward from `origin/dev`, then create a dedicated `feature/<short-name>` branch.
+- Keep commits focused and open feature pull requests against `dev` after validation. Do not push feature work directly to `dev` or `main`.
+- Promote a tested `dev` state to `main` through a separate release pull request when enough changes have accumulated. Never target a feature pull request directly at `main`.
+
+The stable [backend energy API contract](https://github.com/Teenmind/invertor_datalogger/blob/dev/docs/api/energy-contract.md) defines `/api/energy`, `/api/outage-sessions`, and manual outage backfill. The dashboard reports the configured power path separately from measured watts, lists completed outages, and offers manual backfill only for an active confirmed outage. A backfill requires an explicitly chosen full-battery answer; the frontend never invents missing energy measurements. Battery SOC is not used for the energy estimate; missing or stale estimates remain unavailable instead of becoming zero. The older [backend handoff draft](./docs/backend-energy-contract.md) is retained for history.
