@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getEnergy, getHealth, getReadings } from '../api/client'
 import type { EnergyResponse, HealthResponse, ReadingsResponse } from '../api/types'
-import { createDemoEnergy } from '../fixtures/energy'
-import { createDemoReadings } from '../fixtures/readings'
 
 export const POLL_INTERVAL_MS = 3_000
 export const STALE_AFTER_MS = 30_000
@@ -11,9 +9,8 @@ export interface ReadingState {
   readings: ReadingsResponse | null
   health: HealthResponse | null
   energy: EnergyResponse | null
-  energyDemo: boolean
   energyError: string | null
-  source: 'api' | 'demo' | null
+  source: 'api' | null
   loading: boolean
   error: string | null
   now: number
@@ -21,7 +18,7 @@ export interface ReadingState {
 
 export function useReadings(): ReadingState {
   const [state, setState] = useState<ReadingState>({
-    readings: null, health: null, energy: null, energyDemo: false, energyError: null, source: null, loading: true, error: null, now: Date.now(),
+    readings: null, health: null, energy: null, energyError: null, source: null, loading: true, error: null, now: Date.now(),
   })
 
   useEffect(() => {
@@ -47,20 +44,14 @@ export function useReadings(): ReadingState {
           : null
         setState((previous) => ({
           ...previous, readings: readingsResult.value, health,
-          energy: energyResult.status === 'fulfilled' ? energyResult.value : import.meta.env.DEV ? createDemoEnergy() : null,
-          energyDemo: energyResult.status === 'rejected' && import.meta.env.DEV,
+          energy: energyResult.status === 'fulfilled' ? energyResult.value : null,
           energyError: energyResult.status === 'rejected' ? energyResult.reason instanceof Error ? energyResult.reason.message : 'Energy API unavailable' : null,
           source: 'api', loading: false, error: healthError, now: Date.now(),
         }))
       } catch (error) {
         if (!active) return
         const message = error instanceof Error ? error.message : 'Unable to contact the API'
-        setState((previous) => {
-          if (import.meta.env.DEV && previous.source !== 'api') {
-            return { ...previous, readings: createDemoReadings(), health: null, energy: createDemoEnergy(), energyDemo: true, energyError: null, source: 'demo', loading: false, error: message, now: Date.now() }
-          }
-          return { ...previous, energy: null, energyDemo: false, energyError: null, loading: false, error: message, now: Date.now() }
-        })
+        setState((previous) => ({ ...previous, energy: null, energyError: null, loading: false, error: message, now: Date.now() }))
       } finally {
         inFlight = false
       }

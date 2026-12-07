@@ -1,5 +1,6 @@
 import { MetricCard } from './components/MetricCard'
 import { EnergyPanel } from './components/EnergyPanel'
+import { BackendRecovery } from './components/BackendRecovery'
 import { POLL_INTERVAL_MS, STALE_AFTER_MS, useReadings } from './hooks/useReadings'
 import { findMeasurement, metrics } from './lib/measurements'
 
@@ -10,17 +11,15 @@ function formatDate(value: string | null | undefined): string {
 }
 
 export default function App() {
-  const { readings, health, energy, energyDemo, energyError, source, loading, error, now } = useReadings()
+  const { readings, health, energy, energyError, source, loading, error, now } = useReadings()
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
   const stale = source === 'api' && (!Number.isFinite(snapshotTime) || now - snapshotTime > STALE_AFTER_MS)
   const unhealthy = (readings && readings.status !== 'ok') || (health && health.status !== 'ok')
   const backendError = typeof health?.lastError === 'string' ? health.lastError : health?.lastError?.message
-  const status = loading ? 'Loading' : source === 'demo' ? 'Demo data' : !readings ? 'Unavailable' : error || unhealthy ? 'Error' : stale ? 'Stale' : 'Live'
+  const status = loading ? 'Loading' : !readings ? 'Unavailable' : error || unhealthy ? 'Error' : stale ? 'Stale' : 'Live'
   const statusStyle = status === 'Live'
     ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
-    : status === 'Demo data'
-      ? 'bg-blue-50 text-blue-800 ring-blue-200'
-      : status === 'Loading'
+    : status === 'Loading'
         ? 'bg-slate-100 text-slate-700 ring-slate-200'
         : 'bg-amber-50 text-amber-800 ring-amber-200'
 
@@ -55,12 +54,8 @@ export default function App() {
           </div>
         </div>
 
-        {source === 'demo' && (
-          <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm text-blue-900" role="alert">
-            <strong>Demo fixture only.</strong> The local API is unavailable. All readings and outage estimates below are illustrative, not live inverter data.
-          </div>
-        )}
-        {source !== 'demo' && (error || unhealthy || stale) && (
+        {error && import.meta.env.DEV && <BackendRecovery error={error} />}
+        {(error || unhealthy || stale) && !(error && import.meta.env.DEV) && (
           <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="alert">
             <strong>{error || unhealthy ? 'Connection or backend error.' : 'Snapshot is stale.'}</strong>{' '}
             {error || backendError || (stale ? 'The latest snapshot is more than 30 seconds old.' : 'The backend reports a non-OK status.')}
@@ -77,10 +72,10 @@ export default function App() {
           ))}
         </div>
 
-        <EnergyPanel energy={energy} error={energyError} now={now} loading={loading} demo={energyDemo} />
+        <EnergyPanel energy={energy} error={energyError} now={now} loading={loading} />
 
         <section className="mt-8 grid gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm shadow-sm sm:grid-cols-3">
-          <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Data source</p><p className="mt-2 font-semibold text-slate-800">{source === 'demo' ? 'Development fixture' : source === 'api' ? 'Local API' : 'Not connected'}</p></div>
+          <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Data source</p><p className="mt-2 font-semibold text-slate-800">{source === 'api' ? 'Local API' : 'Not connected'}</p></div>
           <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Logger ID</p><p className="mt-2 break-all font-semibold text-slate-800">{readings?.loggerId ?? '—'}</p></div>
           <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Backend snapshot</p><p className="mt-2 font-semibold text-slate-800">{formatDate(health?.lastSnapshotAt ?? readings?.timestamp)}</p></div>
         </section>

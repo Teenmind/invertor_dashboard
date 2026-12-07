@@ -6,7 +6,6 @@ interface Props {
   error: string | null
   now: number
   loading: boolean
-  demo: boolean
 }
 
 function number(value: number | null | undefined, digits = 1): string {
@@ -43,7 +42,7 @@ function Value({ label, value, note }: { label: string; value: string; note?: st
   </div>
 }
 
-export function EnergyPanel({ energy, error, now, loading, demo }: Props) {
+export function EnergyPanel({ energy, error, now, loading }: Props) {
   const timestamp = energy ? Date.parse(energy.timestamp) : NaN
   const stale = !!energy && (!Number.isFinite(timestamp) || now - timestamp > STALE_AFTER_MS)
   const grid = energy?.grid
@@ -69,8 +68,7 @@ export function EnergyPanel({ energy, error, now, loading, demo }: Props) {
     {!energy && <div className="mb-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600" role="status">
       {loading ? 'Loading energy data…' : error ? `Energy API unavailable: ${error}. The fields below remain unavailable until the backend serves /api/energy.` : 'No live energy data is available.'}
     </div>}
-    {demo && <p className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900" role="status">Energy API unavailable{error ? ` (${error})` : ''}. Showing an illustrative outage scenario: 300 W for two hours. No value in this panel comes from the inverter.</p>}
-    {energy && !demo && <>
+    {energy && <>
       {(stale || error) && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
         {stale ? 'Energy data is stale. Grid state and projections are withheld until fresh data arrives.' : `Energy refresh failed: ${error}. Last received values are shown with their original timestamp.`}
       </p>}
