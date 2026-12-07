@@ -1,0 +1,33 @@
+# Inverter Monitor
+
+Read-only React dashboard for normalized inverter snapshots from the separate datalogger backend. No inverter protocol or control functionality lives here.
+
+## Development
+
+Requirements: Node.js 22.12+ and npm.
+
+```sh
+npm install
+npm run dev
+```
+
+Run the backend separately with `node bin/serve-readings.cjs`. Vite proxies `/api` to `http://127.0.0.1:8080`. When the backend is unavailable, development mode displays a clearly labeled illustrative fixture. A production build never substitutes demo readings.
+
+Set `VITE_API_BASE_URL` to the API origin when the frontend is hosted separately. Leave it empty when the production server serves `/api` on the same origin. The API must permit browser requests from the frontend origin when hosted separately. See `.env.example`.
+
+```sh
+npm run typecheck
+npm run build
+```
+
+The dashboard polls the local HTTP API every 10 seconds. A snapshot older than 30 seconds is marked stale. Measurement cards show only quality-OK readings with matching names and units, preferring the backend's `SMG` fields over `Alternative` fields where both exist; unknown confidence is marked unverified. Missing measurements are shown as unavailable. The name matching rules are in `src/lib/measurements.ts` and should be revisited if the backend adds explicit metric identifiers.
+
+## Structure
+
+- `src/api/`: API contracts, response checks, and fetch client.
+- `src/hooks/`: polling and connection state.
+- `src/lib/`: mapping normalized measurements to dashboard metrics.
+- `src/fixtures/`: illustrative development-only data.
+- `src/components/`: presentational metric card.
+
+Feature work branches from `dev`; feature pull requests target `dev`.
