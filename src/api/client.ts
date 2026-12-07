@@ -1,9 +1,13 @@
 import {
-  backfillResponseSchema, energySchema, healthSchema, outageSessionsSchema, readingsSchema,
+  backfillResponseSchema, energySchema, gapEstimateResponseSchema, healthSchema, outageSessionsSchema, readingsSchema,
 } from './schemas'
-import type { ManualBackfillInput } from './types'
+import type { GapEstimateInput, ManualBackfillInput } from './types'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) { super(message) }
+}
 
 async function requestJson(path: string, init: RequestInit = {}): Promise<unknown> {
   const timeout = AbortSignal.timeout(10_000)
@@ -17,7 +21,7 @@ async function requestJson(path: string, init: RequestInit = {}): Promise<unknow
     const body: unknown = await response.json().catch(() => null)
     const detail = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
       ? body.error : `HTTP ${response.status}`
-    throw new Error(`API request failed: ${detail}`)
+    throw new ApiError(`API request failed: ${detail}`, response.status)
   }
   return response.json() as Promise<unknown>
 }
@@ -46,4 +50,11 @@ export async function postManualBackfill(input: ManualBackfillInput) {
     body: JSON.stringify(input),
   })
   return backfillResponseSchema.parse(response).manualBackfill
+}
+
+export async function postGapEstimate(input: GapEstimateInput) {
+  const response = await requestJson('/api/outage-sessions/gap-estimates', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  })
+  return gapEstimateResponseSchema.parse(response)
 }

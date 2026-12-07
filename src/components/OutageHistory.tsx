@@ -1,4 +1,5 @@
 import type { OutageSessionSummary } from '../api/types'
+import { GapList } from './GapList'
 
 interface Props {
   enabled: boolean
@@ -25,6 +26,7 @@ export function OutageHistory({ enabled, sessions, error, loading }: Props) {
       {sessions.map((session) => <article key={session.id} className="rounded-xl bg-slate-50 p-4 text-sm">
         <div className="flex flex-wrap justify-between gap-2 font-medium text-slate-900"><span>{date(session.startedAt)} → {date(session.endedAt)}</span><span>{session.energyUsedWh == null ? 'Energy unavailable' : `${session.energyUsedWh.toLocaleString(undefined, { maximumFractionDigits: 1 })} Wh estimated`}</span></div>
         <p className="mt-2 text-xs text-slate-500">Status: {session.estimateStatus.replaceAll('_', ' ')} · Data gaps: {session.gapCount}{session.reason ? ` · ${session.reason.replaceAll('_', ' ')}` : ''}</p>
+        <GapList sessionId={session.id} gaps={session.gaps} gapCount={session.gapCount} />
       </article>)}
     </div>}
   </section>

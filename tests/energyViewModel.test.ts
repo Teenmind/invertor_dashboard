@@ -15,7 +15,7 @@ const energy = energySchema.parse({
     runtimeRemainingHours: { min: 1, max: 2 }, currentOutputPowerW: 50,
     recentOutputPowerW: 50, estimateStatus: 'available', reason: null,
     model: { batteryChemistry: 'AGM', nominalVoltageV: 24, capacityAh: 100, nominalDcEnergyWh: 2400, fullPackUsableAcEnergyWh: { min: 100, max: 120 }, startsFullAtConfirmedOutage: true, chargingDuringOutage: false, idlePowerW: null, recentLoadWindowSeconds: 30 },
-    lastCalculatedAt: new Date(now).toISOString(), gapCount: 0,
+    lastCalculatedAt: new Date(now).toISOString(), gapCount: 0, gaps: [],
   },
 })
 

@@ -39,7 +39,7 @@ export function ManualBackfill({ energy, now, energyError }: Props) {
 
   return <Dialog.Root>
     <Dialog.Trigger asChild>
-      <button type="button" aria-label="Edit outage backfill" title="Backfill missing outage data" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+      <button type="button" aria-label="Estimate time before monitoring began" title="Estimate time before monitoring began" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
           <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z" />
         </svg>
@@ -49,7 +49,7 @@ export function ManualBackfill({ energy, now, energyError }: Props) {
       <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50" />
       <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl focus:outline-none sm:p-8">
         <div className="flex items-start justify-between gap-4">
-          <Dialog.Title className="text-xl font-semibold text-slate-900">Backfill missing outage data</Dialog.Title>
+          <Dialog.Title className="text-xl font-semibold text-slate-900">Estimate time before monitoring began</Dialog.Title>
           <Dialog.Close asChild>
             <button type="button" aria-label="Close backfill dialog" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-700">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>

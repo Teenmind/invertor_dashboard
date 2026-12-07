@@ -2,6 +2,11 @@ import { z } from 'zod'
 
 const nullableNumber = z.number().finite().nullable()
 const rangeSchema = z.object({ min: nullableNumber, max: nullableNumber })
+export const outageGapSchema = z.object({
+  from: z.string(), to: z.string(), reason: z.string(), source: z.string().nullable(),
+  averageLoadW: nullableNumber, energyUsedWh: nullableNumber,
+  note: z.string().nullable(), updatedAt: z.string().nullable(),
+})
 
 export const measurementSchema = z.object({
   name: z.string(), register: z.number(), raw: nullableNumber, value: nullableNumber,
@@ -48,6 +53,7 @@ export const energySchema = z.object({
       idlePowerW: nullableNumber, recentLoadWindowSeconds: nullableNumber,
     }),
     lastCalculatedAt: z.string().nullable(), gapCount: z.number().int().nonnegative(),
+    gaps: z.array(outageGapSchema),
   }).nullable(),
 })
 
@@ -55,6 +61,11 @@ export const outageSessionSchema = z.object({
   id: z.string(), startedAt: z.string(), endedAt: z.string().nullable(),
   energyUsedWh: nullableNumber, estimateStatus: z.string(),
   reason: z.string().nullable(), gapCount: z.number().int().nonnegative(),
+  gaps: z.array(outageGapSchema),
+})
+
+export const gapEstimateResponseSchema = z.object({
+  applied: z.literal(true), sessionId: z.string(), gap: outageGapSchema,
 })
 
 export const outageSessionsSchema = z.object({ sessions: z.array(outageSessionSchema) })
