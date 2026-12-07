@@ -35,8 +35,8 @@ function reasonText(reason: string | null | undefined): string {
   return known[reason] ?? reason.replaceAll('_', ' ')
 }
 
-function Value({ label, value, note }: { label: string; value: string; note?: string }) {
-  return <div className="rounded-xl bg-slate-50 p-4">
+function Value({ label, value, note, highlight = false }: { label: string; value: string; note?: string; highlight?: boolean }) {
+  return <div className={`rounded-xl p-4 ${highlight ? 'bg-emerald-50 ring-1 ring-emerald-100' : 'bg-slate-50'}`}>
     <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
     <p className="mt-2 text-xl font-semibold tabular-nums text-slate-900">{value}</p>
     {note && <p className="mt-2 text-xs leading-5 text-slate-500">{note}</p>}
@@ -64,10 +64,32 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
       </p>}
     </>}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm lg:col-span-2">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold text-slate-900">Battery and outage</h2>
+            <ManualBackfill energy={energy} now={now} energyError={error} />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Battery voltage is observed; it is not a capacity gauge.</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} highlight />
+            <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
+            <Value label="Outage session" value={session ? session.endedAt ? 'Ended' : 'In progress' : 'None recorded'} note={session ? `Started ${date(session.startedAt)}` : 'No confirmed outage session is available.'} />
+            <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy?.battery.voltageV)}${energy?.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy?.battery.voltageQuality ?? 'unavailable'}`} />
+            <Value label="Estimated AC energy delivered this outage" value={stale ? 'Unavailable' : `${number(session?.energyUsedWh, 0)}${session?.energyUsedWh == null ? '' : ' Wh'}`} />
+            <Value label="Current output load" value={stale ? 'Unavailable' : `${number(session?.currentOutputPowerW, 0)}${session?.currentOutputPowerW == null ? '' : ' W'}`} note="Output load is not grid input power." />
+            <Value label="Recent output load" value={stale ? 'Unavailable' : `${number(session?.recentOutputPowerW, 0)}${session?.recentOutputPowerW == null ? '' : ' W'}`} note={session?.model.recentLoadWindowSeconds == null ? 'Runtime load window unavailable.' : `Runtime projection uses a ${session.model.recentLoadWindowSeconds}-second load window.`} />
+          </div>
+          {session && <div className="mt-4 text-xs leading-5 text-slate-600">
+            <p>Estimate status: {session.estimateStatus.replaceAll('_', ' ')} · Calculated: {date(session.lastCalculatedAt)}</p>
+            {session.reason && <p>Reason: {reasonText(session.reason)}</p>}
+            <p>Unmeasured data gaps: {session.gapCount}</p>
+            <p className="mt-2">Model: {session.model.capacityAh} Ah {session.model.batteryChemistry} at {session.model.nominalVoltageV} V; full-pack usable AC estimate {range(session.model.fullPackUsableAcEnergyWh, 'Wh', 0)}. Assumes a full pack at confirmed outage start and no charging during outage. {session.model.idlePowerW == null ? 'Idle draw is not calibrated and may shorten runtime.' : `Modeled idle draw: ${number(session.model.idlePowerW)} W.`}</p>
+          </div>}
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900">Configured power path</h2>
           <p className="mt-1 text-xs text-slate-500">A reported path, not a measurement of whole-house watts. Inverter output power on the System overview tab is not total house consumption while grid-connected.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <Value label="Operating mode" value={stale ? 'Unknown' : energy?.powerFlow.mode.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="House supplied by" value={stale ? 'Unknown' : energy?.powerFlow.houseSupply.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="Inverter role" value={stale ? 'Unknown' : energy?.powerFlow.inverterRole.replaceAll('_', ' ') ?? 'Unknown'} />
@@ -88,28 +110,6 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           <p className="mt-4 text-xs text-slate-500">Source quality: {grid?.quality ?? 'unavailable'} · Mapping confidence: {grid?.confidence ?? 'unknown'}</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-slate-900">Battery and outage</h2>
-            <ManualBackfill energy={energy} now={now} energyError={error} />
-          </div>
-          <p className="mt-1 text-xs text-slate-500">Battery voltage is observed; it is not a capacity gauge.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy?.battery.voltageV)}${energy?.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy?.battery.voltageQuality ?? 'unavailable'}`} />
-            <Value label="Outage session" value={session ? session.endedAt ? 'Ended' : 'In progress' : 'None recorded'} note={session ? `Started ${date(session.startedAt)}` : 'No confirmed outage session is available.'} />
-            <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
-            <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} />
-            <Value label="Estimated AC energy delivered this outage" value={stale ? 'Unavailable' : `${number(session?.energyUsedWh, 0)}${session?.energyUsedWh == null ? '' : ' Wh'}`} />
-            <Value label="Current output load" value={stale ? 'Unavailable' : `${number(session?.currentOutputPowerW, 0)}${session?.currentOutputPowerW == null ? '' : ' W'}`} note="Output load is not grid input power." />
-            <Value label="Recent output load" value={stale ? 'Unavailable' : `${number(session?.recentOutputPowerW, 0)}${session?.recentOutputPowerW == null ? '' : ' W'}`} note={session?.model.recentLoadWindowSeconds == null ? 'Runtime load window unavailable.' : `Runtime projection uses a ${session.model.recentLoadWindowSeconds}-second load window.`} />
-          </div>
-          {session && <div className="mt-4 text-xs leading-5 text-slate-600">
-            <p>Estimate status: {session.estimateStatus.replaceAll('_', ' ')} · Calculated: {date(session.lastCalculatedAt)}</p>
-            {session.reason && <p>Reason: {reasonText(session.reason)}</p>}
-            <p>Unmeasured data gaps: {session.gapCount}</p>
-            <p className="mt-2">Model: {session.model.capacityAh} Ah {session.model.batteryChemistry} at {session.model.nominalVoltageV} V; full-pack usable AC estimate {range(session.model.fullPackUsableAcEnergyWh, 'Wh', 0)}. Assumes a full pack at confirmed outage start and no charging during outage. {session.model.idlePowerW == null ? 'Idle draw is not calibrated and may shorten runtime.' : `Modeled idle draw: ${number(session.model.idlePowerW)} W.`}</p>
-          </div>}
-        </div>
       </div>
   </section>
 }
