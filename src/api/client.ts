@@ -44,10 +44,15 @@ export async function getReadings(signal: AbortSignal): Promise<ReadingsResponse
 
 export async function getHealth(signal: AbortSignal): Promise<HealthResponse> {
   const data = await getJson('/api/health', signal)
+  const validError = isRecord(data) && (data.lastError === null
+    || typeof data.lastError === 'string'
+    || (isRecord(data.lastError)
+      && typeof data.lastError.message === 'string'
+      && typeof data.lastError.timestamp === 'string'))
   if (!isRecord(data)
     || typeof data.status !== 'string'
     || !(typeof data.lastSnapshotAt === 'string' || data.lastSnapshotAt === null)
-    || !(typeof data.lastError === 'string' || data.lastError === null)) {
+    || !validError) {
     throw new Error('Health API returned an unexpected response')
   }
   return data as unknown as HealthResponse

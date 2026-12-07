@@ -20,5 +20,5 @@ export interface ReadingsResponse {
 export interface HealthResponse {
   status: string
   lastSnapshotAt: string | null
-  lastError: string | null
+  lastError: string | { message: string; timestamp: string } | null
 }

@@ -13,6 +13,7 @@ export default function App() {
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
   const stale = source === 'api' && (!Number.isFinite(snapshotTime) || now - snapshotTime > STALE_AFTER_MS)
   const unhealthy = (readings && readings.status !== 'ok') || (health && health.status !== 'ok')
+  const backendError = typeof health?.lastError === 'string' ? health.lastError : health?.lastError?.message
   const status = loading ? 'Loading' : source === 'demo' ? 'Demo data' : !readings ? 'Unavailable' : error || unhealthy ? 'Error' : stale ? 'Stale' : 'Live'
   const statusStyle = status === 'Live'
     ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
@@ -61,7 +62,7 @@ export default function App() {
         {source !== 'demo' && (error || unhealthy || stale) && (
           <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="alert">
             <strong>{error || unhealthy ? 'Connection or backend error.' : 'Snapshot is stale.'}</strong>{' '}
-            {error || health?.lastError || (stale ? 'The latest snapshot is more than 30 seconds old.' : 'The backend reports a non-OK status.')}
+            {error || backendError || (stale ? 'The latest snapshot is more than 30 seconds old.' : 'The backend reports a non-OK status.')}
             {readings && ' Last received values remain visible below.'}
           </div>
         )}
