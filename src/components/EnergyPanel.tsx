@@ -37,10 +37,10 @@ function reasonText(reason: string | null | undefined): string {
 }
 
 function Value({ label, value, note, highlight = false }: { label: string; value: string; note?: string; highlight?: boolean }) {
-  return <div className={`rounded-xl p-4 ${highlight ? 'bg-emerald-50 ring-1 ring-emerald-100' : 'bg-slate-50'}`}>
-    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-    <p className="mt-2 text-xl font-semibold tabular-nums text-slate-900">{value}</p>
-    {note && <p className="mt-2 text-xs leading-5 text-slate-500">{note}</p>}
+  return <div className={`rounded-xl p-4 ${highlight ? 'bg-emerald-50 dark:bg-emerald-950/40 ring-1 ring-emerald-100 dark:ring-emerald-900' : 'bg-slate-50 dark:bg-slate-800'}`}>
+    <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+    <p className="mt-2 text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">{value}</p>
+    {note && <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">{note}</p>}
   </div>
 }
 
@@ -50,27 +50,27 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
   return <section aria-label="Grid and outage energy">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Grid and outage</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Energy outlook</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">Grid and outage</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">Energy outlook</h1>
       </div>
-      <p className="text-xs text-slate-500">Energy update: {date(energy?.timestamp)}</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Energy update: {date(energy?.timestamp)}</p>
     </div>
 
-    {!energy && <div className="mb-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600" role="status">
+    {!energy && <div className="mb-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 text-sm text-slate-600 dark:text-slate-300" role="status">
       {loading ? 'Loading energy data…' : error ? `Energy API unavailable: ${error}. The fields below remain unavailable until the backend serves /api/energy.` : 'No live energy data is available.'}
     </div>}
     {energy && <>
-      {(stale || error) && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+      {(stale || error) && <p className="mb-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200" role="status">
         {stale ? 'Energy data is stale. Grid state and projections are withheld until fresh data arrives.' : `Energy refresh failed: ${error}. Last received values are shown with their original timestamp.`}
       </p>}
     </>}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm lg:col-span-2">
+        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-6 shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold text-slate-900">Battery and outage</h2>
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Battery and outage</h2>
             <ManualBackfill energy={energy} now={now} energyError={error} />
           </div>
-          <p className="mt-1 text-xs text-slate-500">Battery voltage is observed; it is not a capacity gauge.</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} highlight />
             <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
@@ -80,16 +80,16 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
             <Value label="Current output load" value={stale ? 'Unavailable' : `${number(session?.currentOutputPowerW, 0)}${session?.currentOutputPowerW == null ? '' : ' W'}`} note="Output load is not grid input power." />
             <Value label="Recent output load" value={stale ? 'Unavailable' : `${number(session?.recentOutputPowerW, 0)}${session?.recentOutputPowerW == null ? '' : ' W'}`} note={session?.model.recentLoadWindowSeconds == null ? 'Runtime load window unavailable.' : `Runtime projection uses a ${session.model.recentLoadWindowSeconds}-second load window.`} />
           </div>
-          {session && <div className="mt-4 text-xs leading-5 text-slate-600">
+          {session && <div className="mt-4 text-xs leading-5 text-slate-600 dark:text-slate-300">
             <p>Estimate status: {session.estimateStatus.replaceAll('_', ' ')} · Calculated: {date(session.lastCalculatedAt)}</p>
             {session.reason && <p>Reason: {reasonText(session.reason)}</p>}
             <p className="mt-2">Model: {session.model.capacityAh} Ah {session.model.batteryChemistry} at {session.model.nominalVoltageV} V; full-pack usable AC estimate {range(session.model.fullPackUsableAcEnergyWh, 'Wh', 0)}. Assumes a full pack at confirmed outage start and no charging during outage. {session.model.idlePowerW == null ? 'Idle draw is not calibrated and may shorten runtime.' : `Modeled idle draw: ${number(session.model.idlePowerW)} W.`}</p>
           </div>}
           {session && <GapList sessionId={session.id} gaps={session.gaps} gapCount={session.gapCount} />}
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Configured power path</h2>
-          <p className="mt-1 text-xs text-slate-500">A reported path, not a measurement of whole-house watts. Inverter output power on the System overview tab is not total house consumption while grid-connected.</p>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Configured power path</h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">A reported path, not a measurement of whole-house watts. Inverter output power on the System overview tab is not total house consumption while grid-connected.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <Value label="Operating mode" value={stale ? 'Unknown' : energy?.powerFlow.mode.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="House supplied by" value={stale ? 'Unknown' : energy?.powerFlow.houseSupply.replaceAll('_', ' ') ?? 'Unknown'} />
@@ -99,16 +99,16 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
             <Value label="Battery charging power" value={stale || energy?.powerFlow.batteryChargePowerW == null ? 'Unavailable' : `${number(energy.powerFlow.batteryChargePowerW, 0)} W`} note="Only shown if the backend has a verified measurement." />
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">City / grid input</h2>
-          <p className="mt-1 text-xs text-slate-500">Presence depends on validated backend evidence.</p>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">City / grid input</h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Presence depends on validated backend evidence.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Value label="Grid presence" value={presence === 'present' ? presenceConfirmed ? 'Present' : 'Reported present' : presence === 'absent' ? presenceConfirmed ? 'Absent' : 'Reported absent' : 'Unknown'} note={presence === 'unknown' ? 'No usable grid-presence evidence.' : presenceConfirmed ? 'Confirmed by verified backend evidence.' : `Provisional indication${grid?.presenceReason ? `: ${reasonText(grid.presenceReason)}` : '; mapping not verified'}.`} />
+            <Value label="Grid presence" value={presence === 'present' ? presenceConfirmed ? 'Present' : 'Reported present' : presence === 'absent' ? presenceConfirmed ? 'Absent' : 'Reported absent' : 'Unknown'} note={presence === 'unknown' ? 'No usable grid-presence evidence.' : presenceConfirmed ? 'Confirmed by backend evidence.' : grid?.presenceReason ? `Reported by backend: ${reasonText(grid.presenceReason)}.` : 'Reported by backend.'} />
             <Value label="Input voltage" value={!gridReadable ? 'Unavailable' : `${number(grid?.voltageV)}${grid?.voltageV == null ? '' : ' V'}`} />
             <Value label="Input frequency" value={!gridReadable ? 'Unavailable' : `${number(grid?.frequencyHz)}${grid?.frequencyHz == null ? '' : ' Hz'}`} />
             <Value label="Grid input power" value={stale ? 'Unavailable' : `${number(grid?.inputPowerW)}${grid?.inputPowerW == null ? '' : ' W'}`} note={grid?.inputPowerW == null ? reasonText(grid?.inputPowerUnavailableReason) : 'Verified grid input power; not inverter output load.'} />
           </div>
-          <p className="mt-4 text-xs text-slate-500">Source quality: {grid?.quality ?? 'unavailable'} · Mapping confidence: {grid?.confidence ?? 'unknown'}</p>
+          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Source quality: {grid?.quality ?? 'unavailable'}</p>
         </div>
 
       </div>
