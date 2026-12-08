@@ -4,7 +4,7 @@ import { DashboardPanels, DashboardTabs, type TabId } from './components/Dashboa
 import { EnergyPanel } from './components/EnergyPanel'
 import { OverviewPage } from './components/OverviewPage'
 import { StatisticsPage } from './components/StatisticsPage'
-import { ThemeSelect } from './components/ThemeSelect'
+import { ThemeToggle } from './components/ThemeToggle'
 import { STALE_AFTER_MS } from './config'
 import { useColorTheme } from './hooks/useColorTheme'
 import { useReadings } from './hooks/useReadings'
@@ -12,7 +12,7 @@ import { useOutageSessions } from './hooks/useOutageSessions'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('overview')
-  const { theme, chooseTheme } = useColorTheme()
+  const { theme, toggleTheme } = useColorTheme()
   const { readings, health, energy, energyLoading, energyError, source, loading, error, now } = useReadings()
   const history = useOutageSessions(source === 'api')
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
@@ -41,7 +41,7 @@ export default function App() {
           <DashboardTabs activeTab={activeTab} onChange={setActiveTab} />
         </nav>
         <div className="col-span-2 flex items-center justify-end gap-3 lg:col-span-1">
-          <ThemeSelect theme={theme} onChange={chooseTheme} />
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${statusStyle}`} role="status">
             <span className="h-1.5 w-1.5 rounded-full bg-current" />{status}
           </span>
