@@ -25,5 +25,5 @@ export interface GapEstimateInput {
   from: string
   to: string
   averageLoadW: number
-  note: string
+  note?: string
 }
