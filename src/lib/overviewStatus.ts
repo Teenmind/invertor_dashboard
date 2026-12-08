@@ -25,7 +25,7 @@ export function getOverviewStatus(energy: EnergyResponse | null, now: number, lo
   if (energy.powerFlow.mode === 'grid_connected' && energy.powerFlow.houseSupply === 'city_grid' && energy.grid.presence !== 'absent') {
     return {
       kind: 'grid', title: 'On city grid',
-      detail: view.presenceConfirmed ? 'The house is currently supplied by the city grid.' : 'The backend reports city-grid supply; grid mapping is not verified.',
+      detail: view.presenceConfirmed ? 'The house is currently supplied by the city grid.' : 'The backend reports city-grid supply.',
     }
   }
 
