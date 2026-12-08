@@ -41,7 +41,7 @@ export function DashboardTabs({ activeTab, onChange }: TabsProps) {
       tabIndex={activeTab === tab.id ? 0 : -1}
       onClick={() => onChange(tab.id)}
       onKeyDown={(event) => handleKeyDown(event, index)}
-      className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-300 ${activeTab === tab.id ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/50 hover:text-emerald-800 dark:hover:text-emerald-200'}`}
+      className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:focus-visible:outline-violet-300 ${activeTab === tab.id ? 'bg-violet-700 text-white' : 'text-slate-600 dark:text-neutral-300 hover:bg-violet-50 dark:hover:bg-violet-900/50 hover:text-violet-800 dark:hover:text-violet-200'}`}
     >{tab.label}</button>)}
   </div>
 }
