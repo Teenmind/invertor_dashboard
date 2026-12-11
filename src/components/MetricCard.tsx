@@ -2,8 +2,8 @@ import type { Measurement } from '../api/types'
 import type { MetricDefinition } from '../lib/measurements'
 
 interface Props {
-  metric: MetricDefinition
-  measurement: Measurement | undefined
+  metric: Pick<MetricDefinition, 'label' | 'description'>
+  measurement: (Pick<Measurement, 'value' | 'unit'> & Partial<Pick<Measurement, 'register' | 'source'>>) | undefined
   loading: boolean
 }
 
@@ -30,9 +30,9 @@ export function MetricCard({ metric, measurement, loading }: Props) {
         )}
       </div>
       <div className="mt-5 min-h-5 text-xs text-slate-500 dark:text-neutral-400">
-        {measurement ? (
+        {measurement?.register != null ? (
           <span>Register {measurement.register} · {measurement.source}</span>
-        ) : loading ? null : (
+        ) : loading || measurement ? null : (
           <span>No matching quality-OK reading</span>
         )}
       </div>

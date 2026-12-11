@@ -10,6 +10,14 @@ function hours(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 1 })
 }
 
+function formatTimeToFull(range: EnergyResponse['battery']['estimatedHoursToFull']) {
+  if (range?.min == null || range.max == null || range.min < 0 || range.max < range.min) return 'Unavailable'
+  const minutes = (hours: number) => Math.ceil(hours * 60).toLocaleString()
+  const min = minutes(range.min)
+  const max = minutes(range.max)
+  return min === max ? `${max} min` : `${min}–${max} min`
+}
+
 export function getOverviewStatus(energy: EnergyResponse | null, now: number, loading: boolean, error: string | null): OverviewStatus {
   if (!energy) {
     return loading
@@ -23,6 +31,10 @@ export function getOverviewStatus(energy: EnergyResponse | null, now: number, lo
   }
 
   if (energy.powerFlow.mode === 'grid_connected' && energy.powerFlow.houseSupply === 'city_grid' && energy.grid.presence !== 'absent') {
+    const eta = formatTimeToFull(energy.battery.estimatedHoursToFull)
+    if (eta !== 'Unavailable') {
+      return { kind: 'grid', title: `${eta} to full`, detail: 'On city grid. Estimated at the current charging rate.' }
+    }
     return {
       kind: 'grid', title: 'On city grid',
       detail: view.presenceConfirmed ? 'The house is currently supplied by the city grid.' : 'The backend reports city-grid supply.',

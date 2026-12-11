@@ -30,6 +30,7 @@ export const energySchema = z.object({
     houseSupply: z.enum(['city_grid', 'inverter_battery', 'unknown']),
     inverterRole: z.enum(['battery_charger', 'house_inverter', 'unknown']),
     houseConsumptionW: nullableNumber, batteryChargePowerW: nullableNumber,
+    batteryChargeCurrentA: nullableNumber.optional(),
     measurementStatus: z.string(),
   }),
   grid: z.object({
@@ -38,7 +39,10 @@ export const energySchema = z.object({
     voltageV: nullableNumber, frequencyHz: nullableNumber, inputPowerW: nullableNumber,
     inputPowerUnavailableReason: z.string().nullable(), quality: z.string(), confidence: z.string(),
   }),
-  battery: z.object({ voltageV: nullableNumber, voltageQuality: z.string() }),
+  battery: z.object({
+    voltageV: nullableNumber, voltageQuality: z.string(),
+    estimatedHoursToFull: rangeSchema.nullish(),
+  }),
   outageSession: z.object({
     id: z.string(), startedAt: z.string(), endedAt: z.string().nullable(),
     energyUsedWh: nullableNumber, remainingAcEnergyWh: rangeSchema,
