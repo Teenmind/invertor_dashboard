@@ -1,3 +1,4 @@
+import { getOverviewStatus } from '../lib/overviewStatus'
 import type { EnergyResponse, ReadingsResponse } from '../api/types'
 import { POLL_INTERVAL_MS } from '../config'
 import { findMeasurement, metrics } from '../lib/measurements'
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function OverviewPage({ readings, energy, energyLoading, energyError, now, loading, error }: Props) {
+  const status = getOverviewStatus(energy, now, energyLoading, energyError)
   return <>
     <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
       <div>
@@ -29,10 +31,13 @@ export function OverviewPage({ readings, energy, energyLoading, energyError, now
         <p className="mt-1 text-xs text-slate-400 dark:text-neutral-400">Automatically checks every {POLL_INTERVAL_MS / 1000} seconds</p>
       </div>
     </div>
-    <PrimaryStatusCard energy={energy} now={now} loading={energyLoading} error={energyError} />
+    <PrimaryStatusCard status={status} />
     {!loading && !readings && !error && <div className="mb-6 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface px-5 py-4 text-sm text-slate-600 dark:text-neutral-300" role="status">No readings are available yet.</div>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {metrics.map((metric) => <MetricCard key={metric.key} metric={metric} measurement={readings ? findMeasurement(readings, metric) : undefined} loading={loading} />)}
+      {metrics.map((metric) => status.kind === 'grid' && metric.key === 'outputPower'
+        ? <MetricCard key={metric.key} metric={{ label: 'Charging power', description: 'Battery charger' }}
+            measurement={energy?.powerFlow.batteryChargePowerW == null ? undefined : { value: energy.powerFlow.batteryChargePowerW, unit: 'W' }} loading={false} />
+        : <MetricCard key={metric.key} metric={metric} measurement={readings ? findMeasurement(readings, metric) : undefined} loading={loading} />)}
     </div>
   </>
 }

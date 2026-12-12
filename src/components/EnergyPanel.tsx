@@ -75,6 +75,10 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
             <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} highlight />
             <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
             <Value label="Outage session" value={session ? session.endedAt ? 'Ended' : 'In progress' : 'None recorded'} note={session ? `Started ${date(session.startedAt)}` : 'No confirmed outage session is available.'} />
+            {!stale && energy?.powerFlow.mode === 'grid_connected' && energy.powerFlow.houseSupply === 'city_grid' && presence !== 'absent' && <>
+              <Value label="Battery charging current" value={energy.powerFlow.batteryChargeCurrentA == null ? 'Unavailable' : `${number(energy.powerFlow.batteryChargeCurrentA)} A`} />
+              <Value label="Battery charging power" value={energy.powerFlow.batteryChargePowerW == null ? 'Unavailable' : `${number(energy.powerFlow.batteryChargePowerW, 0)} W`} note="Only shown if the backend has a verified measurement." />
+            </>}
             <Value label="Battery voltage" value={!batteryReadable ? 'Unavailable' : `${number(energy?.battery.voltageV)}${energy?.battery.voltageV == null ? '' : ' V'}`} note={`Quality: ${energy?.battery.voltageQuality ?? 'unavailable'}`} />
             <Value label="Estimated AC energy delivered this outage" value={stale ? 'Unavailable' : `${number(session?.energyUsedWh, 0)}${session?.energyUsedWh == null ? '' : ' Wh'}`} />
             <Value label="Current output load" value={stale ? 'Unavailable' : `${number(session?.currentOutputPowerW, 0)}${session?.currentOutputPowerW == null ? '' : ' W'}`} note="Output load is not grid input power." />
@@ -96,7 +100,6 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
             <Value label="Inverter role" value={stale ? 'Unknown' : energy?.powerFlow.inverterRole.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="Measurement status" value={energy?.powerFlow.measurementStatus.replaceAll('_', ' ') ?? 'Unavailable'} />
             <Value label="House consumption" value={stale || energy?.powerFlow.houseConsumptionW == null ? 'Unavailable' : `${number(energy.powerFlow.houseConsumptionW, 0)} W`} note="Only shown if the backend has a verified measurement." />
-            <Value label="Battery charging power" value={stale || energy?.powerFlow.batteryChargePowerW == null ? 'Unavailable' : `${number(energy.powerFlow.batteryChargePowerW, 0)} W`} note="Only shown if the backend has a verified measurement." />
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-6 shadow-sm">

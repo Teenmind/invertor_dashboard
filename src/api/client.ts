@@ -58,3 +58,9 @@ export async function postGapEstimate(input: GapEstimateInput) {
   })
   return gapEstimateResponseSchema.parse(response)
 }
+
+export function endOutage(input: { sessionId: string; endedAt: string }) {
+  return requestJson('/api/outage-sessions/end', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  })
+}
