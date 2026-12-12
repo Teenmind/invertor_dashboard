@@ -1,24 +1,29 @@
-export interface Measurement {
-  name: string
-  register: number
-  raw: number | null
-  value: number | null
-  unit: string | null
-  confidence: string
-  quality: string
-  source: string
+import type { z } from 'zod'
+import type {
+  energySchema, healthSchema, manualBackfillResultSchema,
+  measurementSchema, outageGapSchema, outageSessionSchema, readingsSchema,
+} from './schemas'
+
+export type Measurement = z.infer<typeof measurementSchema>
+export type ReadingsResponse = z.infer<typeof readingsSchema>
+export type HealthResponse = z.infer<typeof healthSchema>
+export type EnergyResponse = z.infer<typeof energySchema>
+export type EstimateRange = NonNullable<EnergyResponse['outageSession']>['remainingAcEnergyWh']
+export type OutageSessionSummary = z.infer<typeof outageSessionSchema>
+export type OutageGap = z.infer<typeof outageGapSchema>
+export type ManualBackfillResult = z.infer<typeof manualBackfillResultSchema>
+
+export interface ManualBackfillInput {
+  outageStartedAt: string
+  averageLoadW: number
+  fullBatteryAtStart: boolean
+  note: string
 }
 
-export interface ReadingsResponse {
-  timestamp: string
-  status: string
-  deviceCode: number | null
-  loggerId: string | null
-  measurements: Measurement[]
-}
-
-export interface HealthResponse {
-  status: string
-  lastSnapshotAt: string | null
-  lastError: string | { message: string; timestamp: string } | null
+export interface GapEstimateInput {
+  sessionId: string
+  from: string
+  to: string
+  averageLoadW: number
+  note?: string
 }

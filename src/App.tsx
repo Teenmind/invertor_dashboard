@@ -1,88 +1,68 @@
-import { MetricCard } from './components/MetricCard'
-import { POLL_INTERVAL_MS, STALE_AFTER_MS, useReadings } from './hooks/useReadings'
-import { findMeasurement, metrics } from './lib/measurements'
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return 'No snapshot yet'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? 'Invalid timestamp' : date.toLocaleString()
-}
+import { useState } from 'react'
+import { BackendRecovery } from './components/BackendRecovery'
+import { DashboardPanels, DashboardTabs, type TabId } from './components/DashboardTabs'
+import { EnergyPanel } from './components/EnergyPanel'
+import { OverviewPage } from './components/OverviewPage'
+import { StatisticsPage } from './components/StatisticsPage'
+import { ThemeToggle } from './components/ThemeToggle'
+import { STALE_AFTER_MS } from './config'
+import { useColorTheme } from './hooks/useColorTheme'
+import { useReadings } from './hooks/useReadings'
+import { useOutageSessions } from './hooks/useOutageSessions'
 
 export default function App() {
-  const { readings, health, source, loading, error, now } = useReadings()
+  const [activeTab, setActiveTab] = useState<TabId>('overview')
+  const { theme, toggleTheme } = useColorTheme()
+  const { readings, health, energy, energyLoading, energyError, source, loading, error, now } = useReadings()
+  const history = useOutageSessions(source === 'api')
   const snapshotTime = readings ? Date.parse(readings.timestamp) : NaN
   const stale = source === 'api' && (!Number.isFinite(snapshotTime) || now - snapshotTime > STALE_AFTER_MS)
   const unhealthy = (readings && readings.status !== 'ok') || (health && health.status !== 'ok')
   const backendError = typeof health?.lastError === 'string' ? health.lastError : health?.lastError?.message
-  const status = loading ? 'Loading' : source === 'demo' ? 'Demo data' : !readings ? 'Unavailable' : error || unhealthy ? 'Error' : stale ? 'Stale' : 'Live'
+  const status = loading ? 'Loading' : !readings ? 'Unavailable' : error || energyError || unhealthy ? 'Error' : stale ? 'Stale' : 'Live'
   const statusStyle = status === 'Live'
-    ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
-    : status === 'Demo data'
-      ? 'bg-blue-50 text-blue-800 ring-blue-200'
-      : status === 'Loading'
-        ? 'bg-slate-100 text-slate-700 ring-slate-200'
-        : 'bg-amber-50 text-amber-800 ring-amber-200'
+    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 ring-emerald-200 dark:ring-emerald-800'
+    : status === 'Loading'
+      ? 'bg-slate-100 dark:bg-graphite-raised text-slate-700 dark:text-neutral-300 ring-slate-200 dark:ring-neutral-700'
+      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 ring-amber-200 dark:ring-amber-800'
+  const connectionError = error || energyError
 
-  return (
-    <div className="min-h-screen bg-[#f5f7f5]">
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-xl font-bold text-white" aria-hidden="true">↯</div>
-            <div>
-              <p className="text-sm font-bold tracking-tight text-slate-900">Inverter Monitor</p>
-              <p className="text-xs text-slate-500">Read-only dashboard</p>
-            </div>
+  return <div className="min-h-screen bg-[#f5f7f5] dark:bg-graphite-base">
+    <header className="border-b border-slate-200/80 dark:border-neutral-700 bg-white dark:bg-graphite-surface">
+      <div className="mx-auto grid max-w-6xl grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-5 py-4 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-700 text-xl font-bold text-white" aria-hidden="true">↯</div>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-neutral-100">Inverter Monitor</p>
+            <p className="hidden text-xs text-slate-500 dark:text-neutral-400 sm:block">Local monitoring dashboard</p>
           </div>
+        </div>
+        <nav className="min-w-0" aria-label="Dashboard navigation">
+          <DashboardTabs activeTab={activeTab} onChange={setActiveTab} />
+        </nav>
+        <div className="col-span-2 flex items-center justify-end gap-3 lg:col-span-1">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${statusStyle}`} role="status">
             <span className="h-1.5 w-1.5 rounded-full bg-current" />{status}
           </span>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <main className="mx-auto max-w-6xl px-5 pb-12 pt-10 sm:px-8">
-        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">System overview</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Your inverter at a glance</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500">Current output and battery readings from the local snapshot API.</p>
-          </div>
-          <div className="text-sm text-slate-500 sm:text-right">
-            <p className="font-medium text-slate-700">Snapshot time</p>
-            <time dateTime={readings?.timestamp}>{formatDate(readings?.timestamp)}</time>
-            <p className="mt-1 text-xs text-slate-400">Automatically checks every {POLL_INTERVAL_MS / 1000} seconds</p>
-          </div>
-        </div>
+    <main className="mx-auto max-w-6xl px-5 pb-12 pt-8 sm:px-8">
+      {error && import.meta.env.DEV && <BackendRecovery error={error} />}
+      {(connectionError || unhealthy || stale) && !(error && import.meta.env.DEV) &&
+        <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-5 py-4 text-sm text-amber-900 dark:text-amber-200" role="alert">
+          <strong>{connectionError || unhealthy ? 'Connection or backend error.' : 'Snapshot is stale.'}</strong>{' '}
+          {connectionError || backendError || (stale ? 'The latest snapshot is more than 30 seconds old.' : 'The backend reports a non-OK status.')}
+          {readings && ' Last received values remain visible below.'}
+        </div>}
 
-        {source === 'demo' && (
-          <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm text-blue-900" role="alert">
-            <strong>Demo fixture only.</strong> The local API is unavailable. These illustrative values are not live inverter readings.
-          </div>
-        )}
-        {source !== 'demo' && (error || unhealthy || stale) && (
-          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="alert">
-            <strong>{error || unhealthy ? 'Connection or backend error.' : 'Snapshot is stale.'}</strong>{' '}
-            {error || backendError || (stale ? 'The latest snapshot is more than 30 seconds old.' : 'The backend reports a non-OK status.')}
-            {readings && ' Last received values remain visible below.'}
-          </div>
-        )}
-        {!loading && !readings && !error && (
-          <div className="mb-6 rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600" role="status">No readings are available yet.</div>
-        )}
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {metrics.map((metric) => (
-            <MetricCard key={metric.key} metric={metric} measurement={readings ? findMeasurement(readings, metric) : undefined} loading={loading} />
-          ))}
-        </div>
-
-        <section className="mt-8 grid gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm shadow-sm sm:grid-cols-3">
-          <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Data source</p><p className="mt-2 font-semibold text-slate-800">{source === 'demo' ? 'Development fixture' : source === 'api' ? 'Local API' : 'Not connected'}</p></div>
-          <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Logger ID</p><p className="mt-2 break-all font-semibold text-slate-800">{readings?.loggerId ?? '—'}</p></div>
-          <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Backend snapshot</p><p className="mt-2 font-semibold text-slate-800">{formatDate(health?.lastSnapshotAt ?? readings?.timestamp)}</p></div>
-        </section>
-        <p className="mt-6 text-center text-xs text-slate-400">Measurements with unknown confidence are not verified. This dashboard cannot control the inverter.</p>
-      </main>
-    </div>
-  )
+      <DashboardPanels activeTab={activeTab}
+        overview={<OverviewPage readings={readings} energy={energy} energyLoading={energyLoading} energyError={energyError} now={now} loading={loading} error={error} />}
+        energy={<EnergyPanel energy={energy} error={energyError} now={now} loading={loading} />}
+        statistics={<StatisticsPage source={source} readings={readings} health={health} history={history} />}
+      />
+    </main>
+  </div>
 }

@@ -10,10 +10,8 @@ export interface MetricDefinition {
 
 export const metrics: MetricDefinition[] = [
   { key: 'outputVoltage', label: 'Output voltage', description: 'AC output', expectedUnit: 'V', terms: ['output', 'voltage'] },
-  { key: 'outputFrequency', label: 'Output frequency', description: 'AC output', expectedUnit: 'Hz', terms: ['output', 'frequency'] },
-  { key: 'outputPower', label: 'Output power', description: 'AC output', expectedUnit: 'W', terms: ['output', 'power'] },
+  { key: 'outputPower', label: 'Inverter output power', description: 'Not total house consumption', expectedUnit: 'W', terms: ['output', 'power'] },
   { key: 'batteryVoltage', label: 'Battery voltage', description: 'Battery', expectedUnit: 'V', terms: ['battery', 'voltage'] },
-  { key: 'batterySoc', label: 'Battery SOC', description: 'State of charge', expectedUnit: '%', terms: ['battery', 'soc'] },
 ]
 
 export function findMeasurement(readings: ReadingsResponse, metric: MetricDefinition): Measurement | undefined {
