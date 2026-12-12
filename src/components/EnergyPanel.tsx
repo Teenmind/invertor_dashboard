@@ -1,4 +1,3 @@
-import { EndOutage } from './EndOutage'
 import type { EnergyResponse, EstimateRange } from '../api/types'
 import { getEnergyViewModel } from '../lib/energyViewModel'
 import { ManualBackfill } from './ManualBackfill'
@@ -71,7 +70,6 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
             <h2 className="text-xl font-semibold text-slate-900 dark:text-neutral-100">Battery and outage</h2>
             <ManualBackfill energy={energy} now={now} energyError={error} />
           </div>
-          {session && !session.endedAt && <EndOutage key={session.id} sessionId={session.id} />}
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} highlight />

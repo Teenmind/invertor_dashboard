@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { endOutage } from '../api/client'
 
-export function EndOutage({ sessionId }: { sessionId: string }) {
+export function EndOutage({ sessionId, onSaved }: { sessionId: string; onSaved: () => void }) {
   const [time, setTime] = useState('')
   const client = useQueryClient()
   const save = useMutation({
@@ -10,17 +10,15 @@ export function EndOutage({ sessionId }: { sessionId: string }) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['energy'] })
       void client.invalidateQueries({ queryKey: ['outage-sessions'] })
+      onSaved()
     },
   })
-  return <details className="mt-4">
-    <summary className="cursor-pointer">End outage manually</summary>
-    <form className="mt-2 flex flex-wrap items-center gap-3" onSubmit={event => {
+  return <form className="mt-5 grid gap-4" onSubmit={event => {
       event.preventDefault()
       save.mutate({ sessionId, endedAt: new Date(time).toISOString() })
     }}>
-      <label>Power restored (local time) <input required type="datetime-local" value={time} onChange={e => setTime(e.target.value)} /></label>
-      <button type="submit" disabled={save.isPending || save.isSuccess}>Save end time</button>
-      {save.error && <span role="alert">{save.error.message}</span>}
-    </form>
-  </details>
+      <label className="text-sm font-medium text-slate-700 dark:text-neutral-300">Power restored (local time) <input className="mt-2 block w-full rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-graphite-raised px-3 py-2 text-slate-900 dark:text-neutral-100" required type="datetime-local" value={time} onChange={e => setTime(e.target.value)} /></label>
+      <button className="justify-self-start rounded-lg bg-violet-700 px-4 py-2 font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={!time || save.isPending || save.isSuccess}>{save.isPending ? 'Saving...' : 'Save end time'}</button>
+      {save.error && <span className="text-sm text-amber-800 dark:text-amber-300" role="alert">{save.error.message}</span>}
+  </form>
 }
