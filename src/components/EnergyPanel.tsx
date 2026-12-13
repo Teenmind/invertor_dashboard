@@ -73,6 +73,7 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} highlight />
+            <Value label="Immediate runtime remaining" value={!stale && !error ? range(session?.immediateRuntimeRemainingHours, 'h', 2) : 'Unavailable'} note="At the latest snapshot load." />
             <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
             <Value label="Outage session" value={session ? session.endedAt ? 'Ended' : 'In progress' : 'None recorded'} note={session ? `Started ${date(session.startedAt)}` : 'No confirmed outage session is available.'} />
             {!stale && energy?.powerFlow.mode === 'grid_connected' && energy.powerFlow.houseSupply === 'city_grid' && presence !== 'absent' && <>
