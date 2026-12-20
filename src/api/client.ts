@@ -64,3 +64,9 @@ export function endOutage(input: { sessionId: string; endedAt: string }) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
   })
 }
+
+export function startOutage(input: { sessionId: string | null; startedAt: string; fullBatteryAtStart: boolean; averageLoadW: number; startingEnergyWh: number | null }) {
+  return requestJson('/api/outage-sessions/start', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  })
+}
