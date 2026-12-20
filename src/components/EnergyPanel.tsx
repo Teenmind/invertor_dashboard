@@ -16,8 +16,9 @@ function number(value: number | null | undefined, digits = 1): string {
     : value.toLocaleString(undefined, { maximumFractionDigits: digits })
 }
 
-function range(value: EstimateRange | undefined, unit: string, digits = 1): string {
+function range(value: EstimateRange | undefined, unit: string, digits = 1, upperBoundOnly = false): string {
   if (value?.min === null || value?.max === null || value?.min === undefined || value?.max === undefined) return 'Unavailable'
+  if (upperBoundOnly && value.min === 0 && value.max > 0) return `Up to ${number(value.max, digits)} ${unit}`
   return `${number(value.min, digits)}–${number(value.max, digits)} ${unit}`
 }
 
@@ -68,13 +69,13 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
         <div className="rounded-2xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-6 shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-neutral-100">Battery and outage</h2>
-            <ManualBackfill energy={energy} now={now} energyError={error} />
+            <ManualBackfill energy={energy} energyError={error} />
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">Battery voltage is observed; it is not a capacity gauge.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2) : 'Unavailable'} highlight />
-            <Value label="Immediate runtime remaining" value={!stale && !error ? range(session?.immediateRuntimeRemainingHours, 'h', 2) : 'Unavailable'} note="At the latest snapshot load." />
-            <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0) : 'Unavailable'} />
+            <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2, session?.startingAcEnergyWh?.min === 0) : 'Unavailable'} highlight />
+            <Value label="Immediate runtime remaining" value={!stale && !error ? range(session?.immediateRuntimeRemainingHours, 'h', 2, session?.startingAcEnergyWh?.min === 0) : 'Unavailable'} note="At the latest snapshot load." />
+            <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0, session?.startingAcEnergyWh?.min === 0) : 'Unavailable'} />
             <Value label="Outage session" value={session ? session.endedAt ? 'Ended' : 'In progress' : 'None recorded'} note={session ? `Started ${date(session.startedAt)}` : 'No confirmed outage session is available.'} />
             {!stale && energy?.powerFlow.mode === 'grid_connected' && energy.powerFlow.houseSupply === 'city_grid' && presence !== 'absent' && <>
               <Value label="Battery charging current" value={energy.powerFlow.batteryChargeCurrentA == null ? 'Unavailable' : `${number(energy.powerFlow.batteryChargeCurrentA)} A`} />

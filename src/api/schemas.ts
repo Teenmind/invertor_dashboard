@@ -46,7 +46,7 @@ export const energySchema = z.object({
   outageSession: z.object({
     id: z.string(), startedAt: z.string(), endedAt: z.string().nullable(),
     energyUsedWh: nullableNumber, remainingAcEnergyWh: rangeSchema,
-    runtimeRemainingHours: rangeSchema, immediateRuntimeRemainingHours: rangeSchema.optional(), currentOutputPowerW: nullableNumber,
+    startingAcEnergyWh: rangeSchema.nullish(), runtimeRemainingHours: rangeSchema, immediateRuntimeRemainingHours: rangeSchema.optional(), currentOutputPowerW: nullableNumber,
     recentOutputPowerW: nullableNumber,
     estimateStatus: z.enum(['available', 'stale', 'insufficient_inputs', 'uncertain']),
     reason: z.string().nullable(),
