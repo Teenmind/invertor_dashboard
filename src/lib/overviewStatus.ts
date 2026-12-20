@@ -46,9 +46,10 @@ export function getOverviewStatus(energy: EnergyResponse | null, now: number, lo
   if (energy.powerFlow.mode === 'battery_outage' && energy.powerFlow.houseSupply === 'inverter_battery' && view.session && !view.session.endedAt) {
     const { min, max } = view.session.runtimeRemainingHours
     if (view.showEstimate && min !== null && max !== null) {
+      const upperBoundOnly = view.session.startingAcEnergyWh?.min === 0 && min === 0 && max > 0
       return {
-        kind: 'battery', title: min === max ? `${hours(min)} h left` : `${hours(min)}–${hours(max)} h left`,
-        detail: 'Estimated battery runtime at the recent output load.',
+        kind: 'battery', title: upperBoundOnly ? `Up to ${hours(max)} h left` : min === max ? `${hours(min)} h left` : `${hours(min)}–${hours(max)} h left`,
+        detail: upperBoundOnly ? 'Starting charge was unknown. This is the upper estimate at the recent load.' : 'Estimated battery runtime at the recent output load.',
         loadW: view.session.recentOutputPowerW,
         uncertain: view.session.estimateStatus === 'uncertain',
       }

@@ -1,47 +1,28 @@
-import { EndOutage } from './EndOutage'
-import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { startOutage } from '../api/client'
+import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import type { EnergyResponse } from '../api/types'
-import { STALE_AFTER_MS } from '../config'
-import { useManualBackfill } from '../hooks/useManualBackfill'
-import { validateManualBackfill } from '../lib/backfillValidation'
 
-interface Props { energy: EnergyResponse | null; now: number; energyError: string | null }
+interface Props { energy: EnergyResponse | null; energyError: string | null }
 
-function date(value: string): string {
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString()
-}
+const field = 'mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-graphite-raised disabled:opacity-50'
 
-export function ManualBackfill({ energy, now, energyError }: Props) {
+export function ManualBackfill({ energy, energyError }: Props) {
   const [open, setOpen] = useState(false)
-  const [action, setAction] = useState('backfill')
-  const session = energy?.outageSession
-  const [startedAt, setStartedAt] = useState('')
-  const [averageLoadW, setAverageLoadW] = useState('')
-  const [fullBattery, setFullBattery] = useState<boolean | null>(null)
-  const [note, setNote] = useState('')
-  const [validationError, setValidationError] = useState<string | null>(null)
-  const backfill = useManualBackfill()
-  const energyTime = energy?.timestamp ? Date.parse(energy.timestamp) : NaN
-  const fresh = Number.isFinite(energyTime) && now - energyTime <= STALE_AFTER_MS
-  const allowed = !energyError && fresh && energy?.grid.presence === 'absent' && energy.outageSession !== null && energy.outageSession.endedAt === null
+  const [full, setFull] = useState(true)
+  const client = useQueryClient()
+  const start = useMutation({ mutationFn: startOutage, onSuccess: () => {
+    void client.invalidateQueries({ queryKey: ['energy'] })
+    void client.invalidateQueries({ queryKey: ['outage-sessions'] })
+    setOpen(false)
+  } })
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    backfill.reset()
-    setValidationError(null)
-    const validationError = validateManualBackfill(startedAt, averageLoadW, fullBattery, Date.now())
-    if (validationError) { setValidationError(validationError); return }
-    if (!allowed || fullBattery === null) { setValidationError('A fresh confirmed outage is required.'); return }
-    try {
-      await backfill.mutateAsync({ outageStartedAt: new Date(startedAt).toISOString(), averageLoadW: Number(averageLoadW), fullBatteryAtStart: fullBattery, note: note.trim() })
-    } catch {
-      // The mutation exposes its error for rendering below.
-    }
-  }
-
-  return <Dialog.Root open={open} onOpenChange={next => { setOpen(next); if (next) setAction('backfill') }}>
+  return <Dialog.Root open={open} onOpenChange={next => {
+    if (start.isPending) return
+    setOpen(next)
+    if (next) { setFull(true); start.reset() }
+  }}>
     <Dialog.Trigger asChild>
       <button type="button" aria-label="Edit outage" title="Edit outage" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-neutral-300 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/50 hover:text-violet-800 dark:hover:text-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:focus-visible:outline-violet-300">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
@@ -60,43 +41,28 @@ export function ManualBackfill({ energy, now, energyError }: Props) {
             </button>
           </Dialog.Close>
         </div>
-        {session && !session.endedAt && <label className="mt-4 block text-sm font-medium text-slate-700 dark:text-neutral-300">Correction
-          <select className="mt-2 block w-full rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-graphite-raised px-3 py-2 text-slate-900 dark:text-neutral-100" value={action} onChange={event => setAction(event.target.value)}>
-            <option value="backfill">Estimate time before monitoring began</option>
-            <option value="end">End outage manually</option>
-          </select>
-        </label>}
-        {action === 'end' && session && !session.endedAt ? <>
-          <Dialog.Description className="mt-2 text-sm leading-6 text-slate-600 dark:text-neutral-300">Enter when power returned. Readings after that time will be excluded from this outage.</Dialog.Description>
-          <EndOutage key={session.id} sessionId={session.id} onSaved={() => setOpen(false)} />
-        </> : <>
-        <Dialog.Description className="mt-2 text-sm leading-6 text-slate-600 dark:text-neutral-300">If the backend started after an outage began, estimate energy used before its first observation. This is a manual estimate, not a meter reading. A new submission replaces the previous manual interval; it does not add it again.</Dialog.Description>
-    {!allowed && <p className="mt-4 rounded-lg bg-slate-50 dark:bg-graphite-raised p-3 text-sm text-slate-600 dark:text-neutral-300">Available only during a fresh, backend-confirmed active outage. No backfill can be submitted right now.</p>}
-    {allowed && <form onSubmit={(event) => { void submit(event) }} className="mt-5 grid gap-4 sm:grid-cols-2">
-      <label className="text-sm font-medium text-slate-700 dark:text-neutral-300">Outage began (local time)
-        <input type="datetime-local" required value={startedAt} onChange={(event) => setStartedAt(event.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-graphite-raised px-3 py-2 text-slate-900 dark:text-neutral-100" />
-      </label>
-      <label className="text-sm font-medium text-slate-700 dark:text-neutral-300">Estimated average load (W)
-        <input type="number" required min="0.01" max="10000" step="any" value={averageLoadW} onChange={(event) => setAverageLoadW(event.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-graphite-raised px-3 py-2 text-slate-900 dark:text-neutral-100" />
-      </label>
-      <fieldset className="sm:col-span-2">
-        <legend className="text-sm font-medium text-slate-700 dark:text-neutral-300">Was the battery full when the outage began?</legend>
-        <div className="mt-2 flex gap-6 text-sm text-slate-700 dark:text-neutral-300">
-          <label className="flex items-center gap-2"><input type="radio" name="fullBatteryAtStart" checked={fullBattery === true} onChange={() => setFullBattery(true)} className="accent-violet-700 dark:accent-violet-400" />Yes</label>
-          <label className="flex items-center gap-2"><input type="radio" name="fullBatteryAtStart" checked={fullBattery === false} onChange={() => setFullBattery(false)} className="accent-violet-700 dark:accent-violet-400" />No / not sure</label>
-        </div>
-        <p className="mt-2 text-xs text-slate-500 dark:text-neutral-400">If not full or unknown, the backend records estimated usage but cannot calculate remaining energy or runtime.</p>
-      </fieldset>
-      <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 sm:col-span-2">Basis for this estimate (optional)
-        <textarea maxLength={500} rows={2} value={note} onChange={(event) => setNote(event.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-graphite-raised px-3 py-2 text-slate-900 dark:text-neutral-100" placeholder="For example, typical apartment load" />
-      </label>
-      <div className="sm:col-span-2">
-        <button type="submit" disabled={backfill.isPending || fullBattery === null} className="rounded-lg bg-violet-700 px-4 py-2 font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">{backfill.isPending ? 'Saving estimate…' : 'Save manual estimate'}</button>
-      </div>
-    </form>}
-    {(validationError || backfill.error) && <p className="mt-4 text-sm text-amber-800 dark:text-amber-300" role="alert">{validationError ?? backfill.error?.message}</p>}
-    {backfill.data && <p className="mt-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-900 dark:text-emerald-100" role="status">Manual estimate saved: {backfill.data.energyUsedWh.toLocaleString(undefined, { maximumFractionDigits: 1 })} Wh from {date(backfill.data.outageStartedAt)} to {date(backfill.data.coveredUntil)} at {backfill.data.averageLoadW} W. {backfill.data.fullBatteryAtStart ? 'Full battery confirmed.' : 'Starting battery energy unknown; remaining estimates stay unavailable.'} The live projection will refresh shortly.</p>}
-        </>}
+        <Dialog.Description className="mt-2 text-sm">An open outage ends when the new one starts.</Dialog.Description>
+        <form className="mt-5 grid gap-4 text-sm" onSubmit={event => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          start.mutate({
+            sessionId: energy?.outageSession?.id ?? null,
+            startedAt: new Date(String(data.get('start'))).toISOString(),
+            averageLoadW: Number(data.get('load')),
+            fullBatteryAtStart: full,
+            startingEnergyWh: full ? null : Number(data.get('capacity')),
+          })
+        }}>
+          <label>Outage started (local time)<input name="start" type="datetime-local" required className={field} /></label>
+          <label>Estimated average usage (W)<input name="load" type="number" min="0" max="10000" step="any" required className={field} />
+            <span className="text-xs">Average load before the first recorded reading.</span>
+          </label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)} />Battery was full at the start</label>
+          <label>Estimated usable battery energy at start (Wh)<input name="capacity" type="number" min="0" step="any" required={!full} disabled={full} className={field} /></label>
+          {start.error && <p role="alert">{start.error.message}</p>}
+          {(!energy || energyError) && <p role="status">Waiting for outage data before saving.</p>}
+          <button disabled={!energy || !!energyError || start.isPending} className="justify-self-end rounded-lg bg-violet-700 px-4 py-2 font-semibold text-white disabled:opacity-50">{start.isPending ? 'Saving?' : 'Save outage'}</button>
+        </form>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>
