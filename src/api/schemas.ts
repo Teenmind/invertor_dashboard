@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
 const nullableNumber = z.number().finite().nullable()
+export const plugSchema = z.object({
+  mode: z.enum(['auto', 'on', 'off']), on: z.boolean(), powerW: nullableNumber,
+})
 const rangeSchema = z.object({ min: nullableNumber, max: nullableNumber })
 export const outageGapSchema = z.object({
   from: z.string(), to: z.string(), reason: z.string(), source: z.string().nullable(),
