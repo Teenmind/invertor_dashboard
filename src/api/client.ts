@@ -2,6 +2,17 @@ import {
   backfillResponseSchema, energySchema, gapEstimateResponseSchema, healthSchema, outageSessionsSchema, readingsSchema,
 } from './schemas'
 import type { GapEstimateInput, ManualBackfillInput } from './types'
+import { plugSchema } from './schemas'
+
+export async function getPlug(signal: AbortSignal) {
+  return plugSchema.parse(await requestJson('/api/plug', { signal }))
+}
+
+export async function setPlugMode(mode: 'auto' | 'on' | 'off') {
+  return plugSchema.parse(await requestJson('/api/plug', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }),
+  }))
+}
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
