@@ -1,5 +1,7 @@
 # Inverter Monitor design system
 
+The [overview](../src/components/OverviewPage.tsx) and [boiler tile](../src/components/ShellyPlug.tsx) are live. Keep the selected mode distinct from the measured relay output. Check narrow screens, both themes and the confirmation dialog when changing the layout.
+
 Use the **System overview** as the visual reference. A reader should see what powers the house, the relevant estimate, and only then the supporting readings. Keep device controls below telemetry: a measurement is not an action.
 
 ## Palette and type
