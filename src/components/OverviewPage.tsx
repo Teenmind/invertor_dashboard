@@ -5,6 +5,7 @@ import { findMeasurement, metrics } from '../lib/measurements'
 import { formatDate } from '../lib/format'
 import { MetricCard } from './MetricCard'
 import { PrimaryStatusCard } from './PrimaryStatusCard'
+import { ShellyPlug } from './ShellyPlug'
 
 interface Props {
   readings: ReadingsResponse | null
@@ -39,5 +40,6 @@ export function OverviewPage({ readings, energy, energyLoading, energyError, now
             measurement={energy?.powerFlow.batteryChargePowerW == null ? undefined : { value: energy.powerFlow.batteryChargePowerW, unit: 'W' }} loading={false} />
         : <MetricCard key={metric.key} metric={metric} measurement={readings ? findMeasurement(readings, metric) : undefined} loading={loading} />)}
     </div>
+    <ShellyPlug />
   </>
 }
