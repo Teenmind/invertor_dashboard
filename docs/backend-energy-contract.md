@@ -1,8 +1,10 @@
 # Backend handoff: grid and outage-energy API
 
-> Historical draft. Use the [stable backend energy API contract](https://github.com/Teenmind/invertor_datalogger/blob/dev/docs/api/energy-contract.md) for current frontend work.
+> Historical draft. Use the [stable backend energy API contract](https://github.com/Teenmind/invertor_datalogger/blob/main/docs/api/energy-contract.md) for current frontend work.
 
-Status: proposed contract; not implemented. This document specifies data the read-only dashboard needs. It does not authorize inverter writes or claim that unverified register mappings are correct.
+The live dashboard reads cached telemetry, edits outage history and uses
+`/api/plug` for boiler control. The original proposal below remains for
+context. Its implementation status and examples describe the design phase.
 
 ## Current backend and frontend boundary
 
