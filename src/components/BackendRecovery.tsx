@@ -27,7 +27,7 @@ export function BackendRecovery({ error }: Props) {
     }
   }
 
-  return <section className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-5 py-5 text-sm text-amber-950 dark:text-amber-100" aria-label="Backend connection">
+  return <section aria-label="Backend connection">
     <h2 className="font-semibold">Backend is unavailable</h2>
     <p className="mt-1">{error} No demo readings are being substituted.</p>
     <div className="mt-4 flex flex-wrap items-center gap-3">

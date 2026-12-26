@@ -4,6 +4,8 @@ React dashboard for normalized inverter snapshots from the separate datalogger b
 
 ## Development
 
+Agents and contributors: use the [dashboard design system](docs/design-system.md) when changing pages, controls, dialogs, or theme styles.
+
 Requirements: Node.js 22.12+ and npm.
 
 ```sh
