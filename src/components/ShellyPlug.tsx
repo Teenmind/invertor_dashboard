@@ -49,7 +49,7 @@ export function ShellyPlug() {
           onInput.current?.focus()
         }} className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 text-slate-900 shadow-2xl dark:bg-graphite-surface dark:text-neutral-100">
           <Dialog.Title className="text-xl font-semibold">Turn the boiler on?</Dialog.Title>
-          <Dialog.Description className="mt-2 text-sm leading-6 text-slate-600 dark:text-neutral-300">The boiler will use battery power if the grid is down. Select Auto to return to grid control or Off to stop it.</Dialog.Description>
+          <Dialog.Description className="mt-2 text-sm leading-6 text-slate-600 dark:text-neutral-300">On can use battery power during an outage. The plug timer expires if live readings stop. On resumes when readings recover. Select Off to keep it off.</Dialog.Description>
           <div className="mt-5 flex justify-end gap-2">
             <Dialog.Close asChild><button type="button" className="rounded-lg border px-4 py-2 text-sm">Cancel</button></Dialog.Close>
             <button type="button" disabled={!status || change.isPending} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-200 dark:text-black"
