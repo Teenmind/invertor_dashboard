@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BackendRecovery } from './components/BackendRecovery'
+import { ErrorToast } from './components/ErrorToast'
 import { DashboardPanels, DashboardTabs, type TabId } from './components/DashboardTabs'
 import { EnergyPanel } from './components/EnergyPanel'
 import { OverviewPage } from './components/OverviewPage'
@@ -50,13 +51,13 @@ export default function App() {
     </header>
 
     <main className="mx-auto max-w-6xl px-5 pb-12 pt-8 sm:px-8">
-      {error && import.meta.env.DEV && <BackendRecovery error={error} />}
+      {error && import.meta.env.DEV && <ErrorToast key={error}><BackendRecovery error={error} /></ErrorToast>}
       {(connectionError || unhealthy || stale) && !(error && import.meta.env.DEV) &&
-        <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-5 py-4 text-sm text-amber-900 dark:text-amber-200" role="alert">
+        <ErrorToast key={connectionError || backendError || status}>
           <strong>{connectionError || unhealthy ? 'Connection or backend error.' : 'Snapshot is stale.'}</strong>{' '}
           {connectionError || backendError || (stale ? 'The latest snapshot is more than 30 seconds old.' : 'The backend reports a non-OK status.')}
           {readings && ' Last received values remain visible below.'}
-        </div>}
+        </ErrorToast>}
 
       <DashboardPanels activeTab={activeTab}
         overview={<OverviewPage readings={readings} energy={energy} energyLoading={energyLoading} energyError={energyError} now={now} loading={loading} error={error} />}
