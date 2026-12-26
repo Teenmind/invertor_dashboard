@@ -1,3 +1,4 @@
+import { ErrorToast } from './ErrorToast'
 import type { EnergyResponse, EstimateRange } from '../api/types'
 import { getEnergyViewModel } from '../lib/energyViewModel'
 import { ManualBackfill } from './ManualBackfill'
@@ -38,9 +39,9 @@ function reasonText(reason: string | null | undefined): string {
 }
 
 function Value({ label, value, note, highlight = false }: { label: string; value: string; note?: string; highlight?: boolean }) {
-  return <div className={`rounded-xl p-4 ${highlight ? 'bg-neutral-100 dark:bg-graphite-raised ring-1 ring-neutral-200 dark:ring-neutral-700' : 'bg-slate-50 dark:bg-graphite-raised'}`}>
-    <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-neutral-400">{label}</p>
-    <p className="mt-2 text-xl font-semibold tabular-nums text-slate-900 dark:text-neutral-100">{value}</p>
+  return <div className={`min-w-0 p-4 ${highlight ? 'bg-violet-50 dark:bg-violet-950/40' : 'bg-white dark:bg-graphite-surface'}`}>
+    <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">{label}</p>
+    <p className={`mt-1 font-semibold tracking-tight tabular-nums ${highlight ? 'text-3xl' : 'text-xl'}`}>{value}</p>
     {note && <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-neutral-400">{note}</p>}
   </div>
 }
@@ -50,29 +51,22 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
 
   return <section aria-label="Grid and outage energy">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600 dark:text-neutral-400">Grid and outage</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-neutral-100 sm:text-4xl">Energy outlook</h1>
-      </div>
+      <h1 className="text-3xl font-semibold tracking-tight">Energy outlook</h1>
       <p className="text-xs text-slate-500 dark:text-neutral-400">Energy update: {date(energy?.timestamp)}</p>
     </div>
 
-    {!energy && <div className="mb-4 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-5 text-sm text-slate-600 dark:text-neutral-300" role="status">
-      {loading ? 'Loading energy data…' : error ? `Energy API unavailable: ${error}. The fields below remain unavailable until the backend serves /api/energy.` : 'No live energy data is available.'}
+    {!energy && !error && <div className="mb-4 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-5 text-sm text-slate-600 dark:text-neutral-300" role="status">
+      {loading ? 'Loading energy data…'  : 'No live energy data is available.'}
     </div>}
-    {energy && <>
-      {(stale || error) && <p className="mb-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200" role="status">
-        {stale ? 'Energy data is stale. Grid state and projections are withheld until fresh data arrives.' : `Energy refresh failed: ${error}. Last received values are shown with their original timestamp.`}
-      </p>}
-    </>}
+    {energy && stale && !error && <ErrorToast>Energy data is stale. Grid state and projections are withheld until fresh data arrives.</ErrorToast>}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-6 shadow-sm lg:col-span-2">
-          <div className="flex items-center justify-between gap-3">
+        <div className="ds-panel lg:col-span-2">
+          <div className="ds-panel-heading flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-neutral-100">Battery and outage</h2>
             <ManualBackfill energy={energy} energyError={error} />
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">Battery voltage is observed; it is not a capacity gauge.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="ds-reading-grid sm:grid-cols-2 lg:grid-cols-3">
             <Value label="Estimated runtime remaining" value={showEstimate ? range(session?.runtimeRemainingHours, 'h', 2, session?.startingAcEnergyWh?.min === 0) : 'Unavailable'} highlight />
             <Value label="Immediate runtime remaining" value={!stale && !error ? range(session?.immediateRuntimeRemainingHours, 'h', 2, session?.startingAcEnergyWh?.min === 0) : 'Unavailable'} note="At the latest snapshot load." />
             <Value label="Estimated usable AC energy remaining" value={showEstimate ? range(session?.remainingAcEnergyWh, 'Wh', 0, session?.startingAcEnergyWh?.min === 0) : 'Unavailable'} />
@@ -93,10 +87,10 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
           </div>}
           {session && <GapList sessionId={session.id} gaps={session.gaps} gapCount={session.gapCount} />}
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-neutral-100">Configured power path</h2>
+        <div className="ds-panel">
+          <h2 className="ds-panel-heading text-lg font-semibold text-slate-900 dark:text-neutral-100">Configured power path</h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">A reported path, not a measurement of whole-house watts. Inverter output power on the System overview tab is not total house consumption while grid-connected.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="ds-reading-grid sm:grid-cols-2">
             <Value label="Operating mode" value={stale ? 'Unknown' : energy?.powerFlow.mode.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="House supplied by" value={stale ? 'Unknown' : energy?.powerFlow.houseSupply.replaceAll('_', ' ') ?? 'Unknown'} />
             <Value label="Inverter role" value={stale ? 'Unknown' : energy?.powerFlow.inverterRole.replaceAll('_', ' ') ?? 'Unknown'} />
@@ -104,10 +98,10 @@ export function EnergyPanel({ energy, error, now, loading }: Props) {
             <Value label="House consumption" value={stale || energy?.powerFlow.houseConsumptionW == null ? 'Unavailable' : `${number(energy.powerFlow.houseConsumptionW, 0)} W`} note="Only shown if the backend has a verified measurement." />
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-graphite-surface p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-neutral-100">City / grid input</h2>
+        <div className="ds-panel">
+          <h2 className="ds-panel-heading text-lg font-semibold text-slate-900 dark:text-neutral-100">City / grid input</h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">Presence depends on validated backend evidence.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="ds-reading-grid sm:grid-cols-2">
             <Value label="Grid presence" value={presence === 'present' ? presenceConfirmed ? 'Present' : 'Reported present' : presence === 'absent' ? presenceConfirmed ? 'Absent' : 'Reported absent' : 'Unknown'} note={presence === 'unknown' ? 'No usable grid-presence evidence.' : presenceConfirmed ? 'Confirmed by backend evidence.' : grid?.presenceReason ? `Reported by backend: ${reasonText(grid.presenceReason)}.` : 'Reported by backend.'} />
             <Value label="Input voltage" value={!gridReadable ? 'Unavailable' : `${number(grid?.voltageV)}${grid?.voltageV == null ? '' : ' V'}`} />
             <Value label="Input frequency" value={!gridReadable ? 'Unavailable' : `${number(grid?.frequencyHz)}${grid?.frequencyHz == null ? '' : ' Hz'}`} />
